@@ -31,6 +31,8 @@ fn print_stage_view() {
     println!("  06-11: 错误处理、泛型、trait、生命周期、集合、迭代器、闭包");
     println!("阶段 3: 高级");
     println!("  12-16: 智能指针、并发、异步、测试、项目工程化、实战项目");
+    println!("阶段 4: 辅助强化");
+    println!("  17-18: 术语词汇表、常见编译器报错阅读");
     println!();
     println!("建议节奏:");
     println!("  每天 1 章文档 + 1 个 example + 1 个练习");

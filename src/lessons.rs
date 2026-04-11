@@ -127,6 +127,20 @@ pub fn all_lessons() -> Vec<Lesson> {
             goal: "完成完整作品并开始形成自己的 Rust 工程观。",
             practice: "实现 README 中的 3 个毕业项目之一。",
         },
+        Lesson {
+            id: "17",
+            title: "Rust 术语与双语词汇表",
+            level: "辅助",
+            goal: "建立稳定、精确的 Rust 中英术语映射。",
+            practice: "复习术语并尝试用自己的话解释 10 个核心概念。",
+        },
+        Lesson {
+            id: "18",
+            title: "常见编译器报错与阅读方法",
+            level: "辅助",
+            goal: "学会把编译器错误当成结构化反馈来阅读。",
+            practice: "挑 3 条常见错误，写出原因、修复思路和心智模型。",
+        },
     ]
 }
 

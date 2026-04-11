@@ -1,9 +1,17 @@
-# 07 参考答案
+# 07 Solution Notes: Generics and Traits | 07 参考答案：泛型与 Trait
 
-关键点：
+## Key Answers | 关键答案
 
-- 泛型提高复用性
-- trait 描述共享行为
-- trait bound 约束泛型能力
+- generics improve reuse
+- traits describe shared capabilities
+- trait bounds express what generic code needs
 
-可参考 [examples/05_generics_traits.rs](C:\Users\Pokel\Documents\codex\rust_learning_project\examples\05_generics_traits.rs)。
+- 泛型提升复用性
+- trait 描述共享能力
+- trait bound 说明泛型代码真正需要什么
+
+## What Matters Most | 最重要的理解点
+
+Abstraction should reduce repetition without making intent harder to read.
+
+抽象的目标是减少重复，同时不能让意图更难理解。

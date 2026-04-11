@@ -1,17 +1,151 @@
-# 06 错误处理
+# 06 Error Handling | 06 错误处理
 
-## 两类常见场景
+## Failure Is Part of the Design | 失败路径本来就是设计的一部分
 
-- `Option<T>`: 值可能不存在
-- `Result<T, E>`: 操作可能失败
+Rust treats failure as something that should be represented explicitly in code. Instead of quietly accepting missing values or relying on unchecked assumptions, Rust pushes you to model uncertainty and failure in the type system.
 
-## 核心技能
+Rust 把“失败”当成必须在代码中显式表达的东西。它不鼓励你悄悄接受缺失值，也不鼓励依赖未检查的假设，而是推动你把不确定性和失败路径放进类型系统里。
 
-- `match`
-- `if let`
-- `unwrap_or`
-- `?` 操作符
+## `Option<T>` and `Result<T, E>` | `Option<T>` 与 `Result<T, E>`
 
-## Rust 风格
+`Option<T>` represents the possibility that a value may be absent. `Result<T, E>` represents an operation that may succeed or fail.
 
-优先显式处理失败路径，而不是把错误悄悄吞掉。
+`Option<T>` 表示“这个值可能不存在”。`Result<T, E>` 表示“这次操作可能成功，也可能失败”。
+
+These are not annoyances added by the language. They are tools for making invisible uncertainty visible.
+
+它们不是语言强行增加的负担，而是把原本隐藏的不确定性显式暴露出来的工具。
+
+## Why This Style Is Powerful | 为什么这种风格强大
+
+When failure is encoded in the type system, the caller must confront it. That creates APIs that are harder to misuse and easier to reason about.
+
+当失败被编码进类型系统之后，调用方就不得不正视它。这会让 API 更不容易被误用，也更容易推理行为边界。
+
+Rust’s error model improves:
+
+- clarity of control flow
+- explicitness of edge cases
+- maintainability under refactoring
+
+Rust 这种错误模型提升了：
+
+- 控制流清晰度
+- 边界情况的显式性
+- 重构时的可维护性
+
+## `match`, `if let`, and `?` | `match`、`if let` 与 `?`
+
+`match` gives the fullest and clearest handling. `if let` is a shorter form when only one branch matters. `?` propagates errors upward cleanly when the current function is not the right place to resolve them.
+
+`match` 提供最完整、最清晰的处理方式。`if let` 是当你只关心一个分支时的简写形式。`?` 则在当前函数不适合解决问题时，把错误整洁地向上传播。
+
+The key idea behind `?` is architectural, not syntactic: lower-level code reports failure, higher-level code decides what to do about it.
+
+`?` 背后的核心思想其实是架构层面的，而不只是语法：底层代码负责报告失败，上层代码负责决定如何处理。
+
+## Panic Versus Recoverable Errors | `panic!` 与可恢复错误
+
+`panic!` exists, but it should not be your default strategy. Most domain-level failures are better modeled with `Result`.
+
+`panic!` 确实存在，但它不应该成为默认策略。多数业务层面的失败都更适合用 `Result` 表达。
+
+Reserve panics for broken invariants, impossible states, or small teaching examples where the learning focus is elsewhere.
+
+把 panic 留给这些场景更合适：内部不变量被破坏、不可能状态出现，或者教学示例里为了聚焦其他主题而临时简化。
+
+## Common Mistakes | 常见错误
+
+- using `unwrap()` everywhere
+- converting rich failures into vague booleans
+- printing errors without handling or propagating them
+- using `?` without understanding the return-type requirements
+
+常见错误包括：
+
+- 到处使用 `unwrap()`
+- 把本来丰富的失败信息压扁成模糊的布尔值
+- 只打印错误，却不处理也不传播
+- 还没理解返回类型要求，就机械使用 `?`
+
+## What You Should Be Able to Do | 学到这里你应该能做到什么
+
+You should be able to distinguish absence from failure, choose between `Option` and `Result`, and explain why explicit failure handling leads to more reliable programs.
+
+你应该已经能区分“值不存在”和“操作失败”，能在 `Option` 与 `Result` 之间做选择，并能解释为什么显式处理失败会让程序更可靠。
+
+## Key Terms | 术语对照
+
+- absence: a value is missing but this may be normal
+- failure: an operation could not complete successfully
+- propagation: passing an error to the caller
+- recoverable error: an error the program may handle gracefully
+- panic: an unrecoverable failure path
+
+术语对照：
+
+- absence：值缺失，但可能属于正常情况
+- failure：某个操作没能成功完成
+- propagation：把错误传递给调用方
+- recoverable error：可以被程序优雅处理的错误
+- panic：不可恢复的失败路径
+
+## Worked Examples | 示例讲解
+
+### Example 1: Parsing with `Result` | 示例 1：用 `Result` 做解析
+
+```rust
+fn parse_age(input: &str) -> Result<u32, std::num::ParseIntError> {
+    input.parse::<u32>()
+}
+```
+
+```rust
+fn parse_age(input: &str) -> Result<u32, std::num::ParseIntError> {
+    input.parse::<u32>()
+}
+```
+
+The function advertises its uncertainty directly in the return type.
+
+这个函数在返回类型里直接暴露了“不一定成功”的事实。
+
+### Example 2: Using `?` to Propagate | 示例 2：用 `?` 传播错误
+
+```rust
+fn parse_and_double(input: &str) -> Result<u32, std::num::ParseIntError> {
+    let n = input.parse::<u32>()?;
+    Ok(n * 2)
+}
+```
+
+```rust
+fn parse_and_double(input: &str) -> Result<u32, std::num::ParseIntError> {
+    let n = input.parse::<u32>()?;
+    Ok(n * 2)
+}
+```
+
+This keeps the function short while preserving explicit failure semantics.
+
+这种写法能让函数更短，但不会牺牲失败路径的显式性。
+
+## Common Compiler Errors | 常见编译器报错
+
+### `the ? operator can only be used in a function that returns Result or Option`
+
+Your current function does not return a compatible type for propagation.
+
+当前函数的返回类型不支持 `?` 这种传播方式。
+
+### `mismatched types` between `Option` and `Result`
+
+You are often mixing “missing value” and “failed operation” as if they were the same concept.
+
+这通常表示你把“值不存在”和“操作失败”当成了同一概念来处理。
+
+### `called Result::unwrap() on an Err value` at runtime
+
+This is not a compile-time error, but it is one of the most common learning-stage crashes. It usually means you postponed error handling rather than designing it.
+
+这不是编译期报错，但却是学习阶段最常见的崩溃之一。它往往意味着你只是把错误处理往后拖，而没有真正设计它。

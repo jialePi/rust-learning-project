@@ -1,60 +1,67 @@
-# 30 Day Rust Plan
+# 30-Day Rust Study Plan | 30 天 Rust 学习计划
 
-## How To Use This Plan
+## How to Use This Plan | 如何使用这份计划
 
-Each day follows the same rhythm:
+This plan is designed to keep momentum high without making daily work overwhelming. Each day should combine reading, running, writing, and reflection.
 
-1. Read the chapter doc
-2. Run one example
-3. Finish one exercise
-4. Write a short summary
+这份计划的设计目标，是在不过度压垮每日学习量的前提下，持续保持推进节奏。每天最好都包含阅读、运行、动手和复盘四个动作。
 
-## Week 1: Build The Foundation
+## The Four-Part Daily Loop | 每日四步闭环
 
-| Day | Focus | Task |
-| --- | --- | --- |
-| 1 | Roadmap | Read `00-roadmap.md`, install toolchain, run `cargo run` |
-| 2 | Environment | Read `01-environment.md`, create a tiny scratch project |
-| 3 | Basics | Study `02-basics.md`, run `01_basics` |
-| 4 | Basics Practice | Finish `docs/exercises/02-exercises.md` |
-| 5 | Ownership | Study `03-ownership.md`, run `02_ownership` |
-| 6 | Ownership Practice | Finish `docs/exercises/03-exercises.md` |
-| 7 | Review | Rewrite `add`, `first_word`, `factorial` from memory |
+1. read a chapter
+2. run a command or example
+3. change or write some code
+4. summarize one insight and one mistake
 
-## Week 2: Type Modeling And Error Handling
+每日建议保持这个四步闭环：
 
-| Day | Focus | Task |
-| --- | --- | --- |
-| 8 | Structs and Enums | Study `04-structs-enums-match.md`, run `03_structs_enums` |
-| 9 | Modules | Study `05-modules-crates.md`, inspect `src/lib.rs` |
-| 10 | Errors | Study `06-error-handling.md`, run `04_error_handling` |
-| 11 | Error Practice | Finish `docs/exercises/06-exercises.md` |
-| 12 | Generics and Traits | Study `07-generics-traits.md`, run `05_generics_traits` |
-| 13 | Lifetimes | Study `08-lifetimes.md`, write `longest` yourself |
-| 14 | Review | Explain ownership, trait, lifetime in your own words |
+1. 读一章
+2. 跑一个命令或示例
+3. 改一点或写一点代码
+4. 总结一个收获和一个错误
 
-## Week 3: Real Rust Coding Habits
+## Week-by-Week Intent | 每周目标
 
-| Day | Focus | Task |
-| --- | --- | --- |
-| 15 | Collections | Study `09-collections.md`, run `06_collections_iterators` |
-| 16 | Iterators | Study `10-iterators-closures.md` |
-| 17 | Tooling | Study `11-testing-tooling.md`, run `cargo test` |
-| 18 | Exercise Level 1 | Finish `exercises/level_01_basics/starter.rs` |
-| 19 | Exercise Level 2 | Finish `exercises/level_02_ownership/starter.rs` |
-| 20 | Exercise Level 3 | Finish `exercises/level_03_errors/starter.rs` |
-| 21 | Review | Revisit mistakes and compare with `solution.rs` files |
+Week 1 builds syntax comfort. Week 2 builds ownership and type modeling. Week 3 builds practical coding habits. Week 4 integrates advanced topics and the capstone mindset.
 
-## Week 4: Advanced Topics And Capstone
+第 1 周建立语法舒适度，第 2 周建立所有权与类型建模能力，第 3 周建立真实编码习惯，第 4 周整合进阶主题与毕业项目思维。
 
-| Day | Focus | Task |
-| --- | --- | --- |
-| 22 | Smart Pointers | Study `12-smart-pointers.md` |
-| 23 | Concurrency | Study `13-concurrency.md`, run `07_concurrency` |
-| 24 | Async | Study `14-async.md`, run `08_async_intro` |
-| 25 | Ecosystem | Study `15-ecosystem.md` |
-| 26 | Exercise Level 4 | Finish `exercises/level_04_collections/starter.rs` |
-| 27 | Exercise Level 5 | Finish `exercises/level_05_capstone_prep/starter.rs` |
-| 28 | Capstone Readthrough | Read `src/capstone/task_tracker.rs` and CLI entry |
-| 29 | Capstone Build | Add real tasks, search them, export JSON |
-| 30 | Graduation Day | Write your own README and next-project plan |
+## Suggested Weekly Focus | 建议的每周聚焦点
+
+- Week 1: chapters `00` to `04`
+- Week 2: chapters `05` to `08`
+- Week 3: chapters `09` to `11`
+- Week 4: chapters `12` to `18` with capstone planning
+
+建议按周聚焦如下：
+
+- 第 1 周：`00` 到 `04`
+- 第 2 周：`05` 到 `08`
+- 第 3 周：`09` 到 `11`
+- 第 4 周：`12` 到 `18`，并加入毕业项目规划
+
+## If You Fall Behind | 如果进度落后了怎么办
+
+Do not try to compensate by cramming five chapters in one day. Instead:
+
+1. re-enter with one chapter
+2. run one example
+3. do one exercise
+4. continue from there
+
+不要试图通过“一天补五章”来追进度。更好的方式是：
+
+1. 先重新进入一章
+2. 跑一个示例
+3. 做一道练习
+4. 再继续往后推进
+
+Consistency recovers faster than intensity.
+
+恢复节奏，通常比临时猛冲更有效。
+
+## The Most Important Rule | 最重要的一条规则
+
+Do not optimize for finishing the list. Optimize for understanding the shape of the language. If one concept takes two days, that is still productive learning.
+
+不要把目标变成“勾完列表”，而要把目标放在“理解语言结构”上。即使某个概念花了两天，只要真正学懂，依然是高质量进展。
