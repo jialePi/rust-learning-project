@@ -397,6 +397,45 @@ fn invalid_in_memory_records_cannot_replace_a_valid_file() {
 
 #[cfg(unix)]
 #[test]
+fn a_closed_output_pipe_never_turns_a_saved_change_into_a_failed_command() {
+    use std::os::fd::OwnedFd;
+    use std::os::unix::net::UnixStream;
+    use std::process::Stdio;
+
+    let cli = Sandbox::new("closed_pipe");
+    for args in [
+        &["add", "one"][..],
+        &["done", "1"],
+        &["export-json"],
+        &["list"],
+        &["stats"],
+        &["search", "one"],
+        &["remove", "1"],
+        &["help"],
+    ] {
+        let (sender, receiver) = UnixStream::pair().unwrap();
+        drop(receiver);
+        let output = Command::new(env!("CARGO_BIN_EXE_capstone_task_manager"))
+            .current_dir(&cli.0)
+            .args(args)
+            .stdout(Stdio::from(OwnedFd::from(sender)))
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success() && output.stderr.is_empty(),
+            "{args:?} {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(!cli.0.join("data/tasks.db.lock").exists());
+    }
+    let snapshot = fs::read_to_string(cli.0.join("data/tasks.json")).unwrap();
+    assert!(snapshot.contains(r#""status":"done""#));
+    assert_eq!(cli.run(&["list"], true), "No tasks found\n");
+    assert!(cli.run(&["add", "two"], true).contains("#2"));
+}
+
+#[cfg(unix)]
+#[test]
 fn non_utf8_arguments_report_errors_without_panicking() {
     use std::ffi::OsStr;
     use std::os::unix::ffi::OsStrExt;

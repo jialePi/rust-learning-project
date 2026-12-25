@@ -1,4 +1,5 @@
 use rust_learning_project::capstone::task_tracker::{DueDate, NewTask, Priority, TaskManager};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
@@ -39,7 +40,7 @@ impl WriteLock {
 impl Drop for WriteLock {
     fn drop(&mut self) {
         if let Err(error) = fs::remove_file(LOCK_FILE) {
-            eprintln!("could not release {LOCK_FILE}: {error}");
+            let _ = writeln!(io::stderr(), "could not release {LOCK_FILE}: {error}");
         }
     }
 }
@@ -48,43 +49,62 @@ fn default_export_path() -> PathBuf {
     PathBuf::from(DATA_DIR).join("tasks.json")
 }
 
-fn print_help() {
-    println!("Capstone Project: CLI Task Manager");
-    println!("=================================");
-    println!("Commands · 命令");
-    println!("  Use -- before a title starting with -- · 标题以 -- 开头时，先输入单独的 --");
-    println!("  cargo run --bin capstone_task_manager -- add \"Learn ownership\"");
-    println!(
-        "  cargo run --bin capstone_task_manager -- add \"Build capstone\" --priority high --due 2026-05-01"
-    );
-    println!("  cargo run --bin capstone_task_manager -- list");
-    println!("  cargo run --bin capstone_task_manager -- search ownership");
-    println!("  cargo run --bin capstone_task_manager -- done 1");
-    println!("  cargo run --bin capstone_task_manager -- remove 1");
-    println!("  cargo run --bin capstone_task_manager -- stats");
-    println!("  cargo run --bin capstone_task_manager -- export-json");
-    println!("  cargo run --bin capstone_task_manager -- export-json data/custom_tasks.json");
+const HELP: &str = r#"Capstone Project: CLI Task Manager
+=================================
+Commands · 命令
+  Use -- before a title starting with -- · 标题以 -- 开头时，先输入单独的 --
+  cargo run --bin capstone_task_manager -- add "Learn ownership"
+  cargo run --bin capstone_task_manager -- add "Build capstone" --priority high --due 2026-05-01
+  cargo run --bin capstone_task_manager -- list
+  cargo run --bin capstone_task_manager -- search ownership
+  cargo run --bin capstone_task_manager -- done 1
+  cargo run --bin capstone_task_manager -- remove 1
+  cargo run --bin capstone_task_manager -- stats
+  cargo run --bin capstone_task_manager -- export-json
+  cargo run --bin capstone_task_manager -- export-json data/custom_tasks.json"#;
+
+enum Reply {
+    Display(String),
+    Saved(String),
+}
+
+impl Reply {
+    fn send(self, mut out: impl Write, mut err: impl Write) -> Result<(), String> {
+        let message = match &self {
+            Self::Display(text) | Self::Saved(text) => text,
+        };
+        match writeln!(out, "{message}") {
+            Ok(()) => Ok(()),
+            // A consumer such as head may already have all the lines it needs.
+            Err(error) if error.kind() == io::ErrorKind::BrokenPipe => Ok(()),
+            Err(error) if matches!(self, Self::Saved(_)) => {
+                // A failure exit could cause callers to repeat an already saved add.
+                let _ = writeln!(err, "Change saved, but confirmation failed: {error}");
+                Ok(())
+            }
+            Err(error) => Err(format!("cannot write command output: {error}")),
+        }
+    }
 }
 
 fn main() -> ExitCode {
-    match run() {
+    // run releases its write lock before a slow output stream can block.
+    match run().and_then(|reply| reply.send(io::stdout().lock(), io::stderr())) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("{error}");
+            let _ = writeln!(io::stderr(), "{error}");
             ExitCode::FAILURE
         }
     }
 }
 
-fn run() -> Result<(), String> {
+fn run() -> Result<Reply, String> {
     let args = rust_learning_project::cli_args()?;
     let Some((command, args)) = args.split_first() else {
-        print_help();
-        return Ok(());
+        return Ok(Reply::Display(HELP.into()));
     };
     if matches!(command.as_str(), "help" | "--help" | "-h") {
-        print_help();
-        return Ok(());
+        return Ok(Reply::Display(HELP.into()));
     }
 
     // Keep the guard alive from before loading through the final save, even on error.
@@ -108,9 +128,9 @@ fn run() -> Result<(), String> {
             let task = manager.add_task(parse_add_command(args)?)?;
             let message = format!("Added task #{}: {}", task.id, task.title);
             save(&manager)?;
-            println!("{message}");
+            Ok(Reply::Saved(message))
         }
-        "search" => println!("{}", manager.render_search(&args.join(" "))),
+        "search" => Ok(Reply::Display(manager.render_search(&args.join(" ")))),
         "done" | "remove" => {
             let [raw] = args else {
                 return Err(format!("{command} requires exactly one task ID"));
@@ -128,7 +148,7 @@ fn run() -> Result<(), String> {
                 "Task removed"
             };
             save(&manager)?;
-            println!("{message}");
+            Ok(Reply::Saved(message.into()))
         }
         "export-json" if args.len() <= 1 => {
             let export_path = args
@@ -139,24 +159,24 @@ fn run() -> Result<(), String> {
             manager
                 .export_json_to_path(&export_path)
                 .map_err(|error| format!("failed to export JSON: {error}"))?;
-            println!("Exported JSON to {}", export_path.display());
+            Ok(Reply::Saved(format!(
+                "Exported JSON to {}",
+                export_path.display()
+            )))
         }
-        "list" if args.is_empty() => println!("{}", manager.render()),
+        "list" if args.is_empty() => Ok(Reply::Display(manager.render())),
         "stats" if args.is_empty() => {
             let stats = manager.stats();
-            println!("Total tasks: {}", stats.total);
-            println!("Completed: {}", stats.completed);
-            println!("Pending: {}", stats.pending);
-            println!("High priority pending: {}", stats.high_priority_pending);
+            Ok(Reply::Display(format!(
+                "Total tasks: {}\nCompleted: {}\nPending: {}\nHigh priority pending: {}",
+                stats.total, stats.completed, stats.pending, stats.high_priority_pending
+            )))
         }
-        "list" | "stats" | "export-json" => return Err(format!("too many arguments to {command}")),
-        other => {
-            return Err(format!(
-                "unknown command: {other}. Run with --help for usage."
-            ));
-        }
+        "list" | "stats" | "export-json" => Err(format!("too many arguments to {command}")),
+        other => Err(format!(
+            "unknown command: {other}. Run with --help for usage."
+        )),
     }
-    Ok(())
 }
 
 fn prepare_export_path(output: &Path, database: &Path) -> io::Result<()> {
@@ -234,5 +254,23 @@ fn parse_priority(raw: &str) -> Result<Priority, String> {
         "medium" => Ok(Priority::Medium),
         "high" => Ok(Priority::High),
         _ => Err(String::from("priority must be one of: low, medium, high")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Reply;
+
+    #[test]
+    fn a_full_output_sink_does_not_invalidate_a_completed_save() {
+        let mut warning = Vec::new();
+        let mut full = [0_u8; 0];
+        let status = Reply::Saved("Added task #1".into()).send(&mut full[..], &mut warning);
+        assert!(status.is_ok());
+        assert!(warning.starts_with(b"Change saved"));
+
+        let list = Reply::Display("No tasks found".into());
+        let message = list.send(&mut full[..], &mut warning).unwrap_err();
+        assert!(message.contains("cannot write command output"));
     }
 }

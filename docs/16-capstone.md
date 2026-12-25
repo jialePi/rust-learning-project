@@ -179,3 +179,9 @@ A forced termination may leave the lock behind. Retry first. Only remove a lefto
 ```sh
 cargo test --test capstone concurrent_adds
 ```
+
+### Saving and printing · 保存与输出
+
+The CLI releases the lock before printing, so a slow reader cannot block the next writer. If a pipe reader closes early, the command exits normally. Other output failures make read-only commands fail. Once a change or export is on disk, the CLI keeps its success status and warns on standard error if it cannot print the confirmation. Check the list or the exported file before retrying.
+
+CLI 在输出前释放写锁，慢速读取不会阻塞下一次保存。管道的读取端提前关闭时，命令正常退出。其他输出错误会使只读命令失败。任务变更或导出已经写入磁盘后，若确认信息输出失败，程序仍返回成功，并在标准错误中发出警告。重试前请先查看任务列表或导出文件。
