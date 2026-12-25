@@ -1,5 +1,5 @@
 use rust_learning_project::lessons;
-use std::{env, process::ExitCode};
+use std::process::ExitCode;
 
 fn print_usage() {
     println!("Rust Learning Project · Rust 学习项目");
@@ -52,8 +52,7 @@ fn run(args: &[String]) -> Result<(), String> {
 }
 
 fn main() -> ExitCode {
-    let args: Vec<_> = env::args().skip(1).collect();
-    match run(&args) {
+    match rust_learning_project::cli_args().and_then(|args| run(&args)) {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => {
             eprintln!("{message}");

@@ -354,26 +354,27 @@ impl TaskManager {
     }
 
     pub fn save_to_path(&self, path: &Path) -> io::Result<()> {
+        let mut ids = HashSet::new();
         let content = self
             .tasks
             .iter()
             .map(|task| {
-                let title = task.title.replace(['\t', '\n', '\r'], " ");
+                validate_record(task.id, &task.title, &mut ids, io::ErrorKind::InvalidInput)?;
                 let due = task
                     .due_date
                     .as_ref()
                     .map(|date| date.as_str())
                     .unwrap_or("");
-                format!(
+                Ok(format!(
                     "{}\t{}\t{}\t{}\t{}",
                     task.id,
                     task.status.as_storage(),
                     task.priority.as_storage(),
                     due,
-                    title
-                )
+                    task.title
+                ))
             })
-            .collect::<Vec<_>>()
+            .collect::<io::Result<Vec<_>>>()?
             .join("\n");
 
         write_file(path, &content)
@@ -382,7 +383,9 @@ impl TaskManager {
     pub fn load_from_path(path: &Path) -> io::Result<Self> {
         let content = match fs::read_to_string(path) {
             Ok(content) => content,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Self::new()),
+            Err(error) if error.kind() == io::ErrorKind::NotFound && !path.is_symlink() => {
+                return Ok(Self::new());
+            }
             Err(error) => return Err(error),
         };
         let mut ids = HashSet::new();
@@ -393,10 +396,7 @@ impl TaskManager {
             let id = parts
                 .next()
                 .and_then(|raw| raw.parse::<u32>().ok())
-                .filter(|id| *id != 0 && ids.insert(*id))
-                .ok_or_else(|| {
-                    io::Error::new(io::ErrorKind::InvalidData, "invalid or duplicate task id")
-                })?;
+                .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid task id"))?;
             let status = parts
                 .next()
                 .and_then(TaskStatus::from_storage)
@@ -420,10 +420,10 @@ impl TaskManager {
             };
             let title = parts
                 .next()
-                .filter(|title| !title.trim().is_empty() && !title.contains(['\t', '\r']))
                 .map(str::to_string)
                 .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid task title"))?;
 
+            validate_record(id, &title, &mut ids, io::ErrorKind::InvalidData)?;
             tasks.push(Task {
                 id,
                 title,
@@ -435,6 +435,22 @@ impl TaskManager {
 
         Ok(Self::from_tasks(tasks))
     }
+}
+
+// Apply the same record rules to parsed rows and values supplied through from_tasks.
+fn validate_record(
+    id: u32,
+    title: &str,
+    ids: &mut HashSet<u32>,
+    kind: io::ErrorKind,
+) -> io::Result<()> {
+    if id == 0 || !ids.insert(id) {
+        return Err(io::Error::new(kind, "invalid or duplicate task id"));
+    }
+    if title.trim().is_empty() || title.contains(['\t', '\r', '\n']) {
+        return Err(io::Error::new(kind, "invalid task title"));
+    }
+    Ok(())
 }
 
 // Write next to the destination so a failed write leaves the old file intact.

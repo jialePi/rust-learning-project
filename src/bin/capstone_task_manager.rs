@@ -1,7 +1,7 @@
 use rust_learning_project::capstone::task_tracker::{DueDate, NewTask, Priority, TaskManager};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::{env, fs, io};
+use std::{fs, io};
 
 const DATA_DIR: &str = "data";
 const DATABASE: &str = "tasks.db";
@@ -39,9 +39,11 @@ fn main() -> ExitCode {
 }
 
 fn run() -> Result<(), String> {
-    let mut args = env::args().skip(1);
-    let command = args.next().unwrap_or_else(|| String::from("help"));
-    let args: Vec<_> = args.collect();
+    let args = rust_learning_project::cli_args()?;
+    let Some((command, args)) = args.split_first() else {
+        print_help();
+        return Ok(());
+    };
     if matches!(command.as_str(), "help" | "--help" | "-h") {
         print_help();
         return Ok(());
@@ -58,14 +60,14 @@ fn run() -> Result<(), String> {
 
     match command.as_str() {
         "add" => {
-            let task = manager.add_task(parse_add_command(&args)?)?;
+            let task = manager.add_task(parse_add_command(args)?)?;
             let message = format!("Added task #{}: {}", task.id, task.title);
             save(&manager)?;
             println!("{message}");
         }
         "search" => println!("{}", manager.render_search(&args.join(" "))),
         "done" | "remove" => {
-            let [raw] = args.as_slice() else {
+            let [raw] = args else {
                 return Err(format!("{command} requires exactly one task ID"));
             };
             let id = raw
@@ -88,7 +90,7 @@ fn run() -> Result<(), String> {
                 .first()
                 .map(PathBuf::from)
                 .unwrap_or_else(default_export_path);
-            check_export_path(&export_path, &path).map_err(|error| error.to_string())?;
+            prepare_export_path(&export_path, &path).map_err(|error| error.to_string())?;
             manager
                 .export_json_to_path(&export_path)
                 .map_err(|error| format!("failed to export JSON: {error}"))?;
@@ -112,29 +114,35 @@ fn run() -> Result<(), String> {
     Ok(())
 }
 
-fn check_export_path(output: &Path, database: &Path) -> io::Result<()> {
+fn prepare_export_path(output: &Path, database: &Path) -> io::Result<()> {
     let conflict = io::Error::new(
         io::ErrorKind::InvalidInput,
         "export would overwrite the task database",
     );
-    if database.try_exists()? {
-        if output.try_exists()? && output.canonicalize()? == database.canonicalize()? {
-            return Err(conflict);
-        }
-        return Ok(());
-    }
-
-    // Before the first save, also avoid creating tasks.db as a directory.
-    let data = Path::new(DATA_DIR);
-    let mut parent = PathBuf::from(".");
-    for component in output.components() {
-        if component.as_os_str().eq_ignore_ascii_case(DATABASE) {
-            fs::create_dir_all(&parent)?;
-            if data.try_exists()? && parent.canonicalize()? == data.canonicalize()? {
-                return Err(conflict);
+    if !database.try_exists()? {
+        // Before the first save, also avoid creating tasks.db as a directory.
+        let data = Path::new(DATA_DIR);
+        let mut parent = PathBuf::from(".");
+        for component in output.components() {
+            if component.as_os_str().eq_ignore_ascii_case(DATABASE) {
+                fs::create_dir_all(&parent)?;
+                if data.try_exists()? && parent.canonicalize()? == data.canonicalize()? {
+                    return Err(conflict);
+                }
             }
+            parent.push(component);
         }
-        parent.push(component);
+    }
+    // A missing directory in "new/../tasks.db" initially hides the destination.
+    // Create parents before resolving aliases, including a symlinked database.
+    if let Some(parent) = output.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    if database.try_exists()?
+        && output.try_exists()?
+        && output.canonicalize()? == database.canonicalize()?
+    {
+        return Err(conflict);
     }
     Ok(())
 }

@@ -235,3 +235,91 @@ fn failed_save_reports_an_error_without_replacing_a_read_only_file() {
     fs::set_permissions(cli.db(), original).unwrap();
     assert_eq!(fs::read(cli.db()).unwrap(), before);
 }
+
+#[test]
+fn newly_created_export_directories_cannot_hide_the_database() {
+    let cli = Sandbox::new("new_dir");
+    cli.run(&["add", "keep"], true);
+    let before = fs::read(cli.db()).unwrap();
+    for alias in [
+        "data/new_dir/../tasks.db",
+        "new/sub/../../data/tasks.db",
+        "data/new/../.././data/tasks.db",
+    ] {
+        assert!(cli.run(&["export-json", alias], false).contains("database"));
+        assert_eq!(fs::read(cli.db()).unwrap(), before, "{alias}");
+        assert!(cli.run(&["list"], true).contains("keep"));
+    }
+    cli.run(&["export-json", "data/reports/../snapshot.json"], true);
+    assert!(cli.0.join("data/snapshot.json").is_file());
+}
+
+#[cfg(unix)]
+#[test]
+fn database_symlinks_cannot_be_overwritten_via_their_targets() {
+    use std::os::unix::fs::symlink;
+
+    let cli = Sandbox::new("linked_db");
+    fs::create_dir(cli.0.join("data")).unwrap();
+    let target = cli.0.join("tasks.tsv");
+    symlink(&target, cli.db()).unwrap();
+    cli.run(&["export-json", "tasks.tsv"], false);
+    assert!(!target.exists());
+
+    let before = "1\ttodo\tmedium\t\tkeep";
+    fs::write(&target, before).unwrap();
+    cli.run(&["export-json", "new_dir/../tasks.tsv"], false);
+    assert_eq!(fs::read_to_string(&target).unwrap(), before);
+    assert!(cli.run(&["list"], true).contains("keep"));
+}
+
+#[test]
+fn invalid_in_memory_records_cannot_replace_a_valid_file() {
+    let cli = Sandbox::new("invalid_records");
+    cli.run(&["add", "keep"], true);
+    let before = fs::read(cli.db()).unwrap();
+    let task = |id, title: &str| Task::new(id, title, Priority::Low, None);
+    for records in [
+        vec![task(0, "zero")],
+        vec![task(1, "first"), task(1, "duplicate")],
+        vec![task(1, "")],
+        vec![task(1, "   ")],
+        vec![task(1, "new\nline")],
+        vec![task(1, "extra\tcolumn")],
+        vec![task(1, "trailing\r")],
+    ] {
+        let input = TaskManager::from_tasks(records);
+        let error = input.save_to_path(&cli.db()).unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
+        assert_eq!(fs::read(cli.db()).unwrap(), before);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn non_utf8_arguments_report_errors_without_panicking() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+
+    let cli = Sandbox::new("utf8");
+    cli.run(&["add", "keep"], true);
+    let before = fs::read(cli.db()).unwrap();
+    for (binary, command, code) in [
+        (
+            env!("CARGO_BIN_EXE_capstone_task_manager"),
+            "export-json",
+            1,
+        ),
+        (env!("CARGO_BIN_EXE_rust_learning_project"), "show", 2),
+    ] {
+        let output = Command::new(binary)
+            .current_dir(&cli.0)
+            .arg(command)
+            .arg(OsStr::from_bytes(b"invalid-\xff"))
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(code));
+        assert!(String::from_utf8(output.stderr).unwrap().contains("UTF-8"));
+    }
+    assert_eq!(fs::read(cli.db()).unwrap(), before);
+}
