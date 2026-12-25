@@ -140,15 +140,29 @@ After `done 1`, look for `Completed: 1` and `High priority pending: 0`. After `r
 
 ### Data and errors · 数据与错误处理
 
-- `data/tasks.db` uses tabs between fields and one line per task. Keep titles on one line without tabs. Use `add -- "--example"` for a title starting with `--`.
+- Task rows in `data/tasks.db` use tabs between fields. Keep titles on one line without tabs. Use `add -- "--example"` for a title starting with `--`.
 - Use a valid calendar date from year 0001 through 9999 in `YYYY-MM-DD` format. Try `2026-02-29` and check the exit status with `echo $?`.
 - `export-json` writes `data/tasks.json` by default. A custom destination may replace an existing regular file. The CLI refuses to export over its database or write lock.
 - On failure, read the message on standard error. If the database has an invalid record, back up the file before editing it. Run `cargo test --test capstone` from the repository root to check these cases in temporary directories.
 
-- `data/tasks.db` 每行一条任务，字段之间用制表符分隔。标题请写成一行且不含制表符。以 `--` 开头的标题可用 `add -- "--example"`。
+- `data/tasks.db` 中的任务记录用制表符分隔各字段。标题请写成一行且不含制表符。以 `--` 开头的标题可用 `add -- "--example"`。
 - 日期格式为 `YYYY-MM-DD`，使用 0001 至 9999 年间真实存在的日期。试着输入 `2026-02-29`，再用 `echo $?` 查看退出状态。
 - `export-json` 默认写入 `data/tasks.json`。自定义导出路径可能覆盖已有普通文件，程序会阻止导出到任务数据库或写锁文件。
 - 操作失败时查看标准错误输出。遇到无效记录时，先备份数据库再修正。在仓库根目录执行 `cargo test --test capstone`，可在临时目录复测这些情况。
+
+### Task IDs after deletion · 删除任务后的编号
+
+Try inserting `"$manager" add "Review borrowing"` just before the final `)` in the walkthrough. It gets ID 2. Repeating `done 1` or `remove 1` now reports a missing task and leaves task 2 untouched.
+
+试着在上面示例最后一个 `)` 之前插入 `"$manager" add "Review borrowing"`。它会得到编号 2。此时重复执行 `done 1` 或 `remove 1` 会提示找不到原任务，编号 2 的任务保持不变。
+
+When the highest assigned ID has been deleted, the first line of `tasks.db` stores `#last-id`, a tab and that number. The next addition puts the new highest ID in a task row, so the extra line disappears. JSON exports contain only tasks.
+
+删除已分配的最大编号后，`tasks.db` 首行会保存 `#last-id`、一个制表符和该编号。下次添加时，新任务行已包含新的最大编号，这一行就会消失。JSON 导出只包含任务。
+
+The current CLI reads older files using the largest ID still present. IDs deleted before the upgrade cannot be recovered. Older CLIs reject files with the extra line, so use the current CLI for every writer sharing this database.
+
+新版程序读取旧文件时，从文件里仍保留的最大编号接着分配。升级前已经删掉的编号无法追溯。旧版程序会拒绝带有编号标记的文件，共用同一数据库时请统一使用新版程序。
 
 ### Concurrent writers · 并发写入
 

@@ -98,6 +98,61 @@ fn ids_start_at_one_and_never_wrap() {
 }
 
 #[test]
+fn stale_commands_cannot_change_a_new_task_after_removing_the_last_one() {
+    let cli = Sandbox::new("retired");
+    cli.run(&["add", "old title"], true);
+    cli.run(&["remove", "1"], true);
+    assert_eq!(cli.run(&["list"], true), "No tasks found\n");
+    assert!(!fs::read_to_string(cli.db()).unwrap().contains("old title"));
+    cli.run(&["export-json"], true);
+    assert_eq!(
+        fs::read_to_string(cli.0.join("data/tasks.json")).unwrap(),
+        r#"{"tasks":[]}"#
+    );
+    assert!(cli.run(&["add", "new title"], true).contains("#2:"));
+    let before = fs::read(cli.db()).unwrap();
+    for command in ["done", "remove"] {
+        assert!(cli.run(&[command, "1"], false).contains("not found"));
+        assert_eq!(fs::read(cli.db()).unwrap(), before);
+    }
+    assert!(cli.run(&["list"], true).contains("#2 [TODO]"));
+}
+
+#[test]
+fn old_rows_keep_their_ids_and_a_deleted_maximum_survives_other_updates() {
+    let cli = Sandbox::new("legacy_ids");
+    fs::create_dir(cli.0.join("data")).unwrap();
+    let old = "17\ttodo\tmedium\t\tremove me\r\n3\ttodo\thigh\t\tkeep\r\n";
+    fs::write(cli.db(), old).unwrap();
+    assert!(cli.run(&["list"], true).contains("#17 [TODO]"));
+    assert_eq!(fs::read_to_string(cli.db()).unwrap(), old);
+    cli.run(&["remove", "17"], true);
+    cli.run(&["done", "3"], true);
+    assert!(cli.run(&["add", "next"], true).contains("#18:"));
+    assert!(cli.run(&["list"], true).contains("#3 [DONE]"));
+    // Once the newest ID is in a task row again, no extra metadata is needed.
+    assert_eq!(
+        fs::read_to_string(cli.db()).unwrap(),
+        "3\tdone\thigh\t\tkeep\n18\ttodo\tmedium\t\tnext"
+    );
+}
+
+#[test]
+fn removing_the_largest_possible_id_does_not_reset_the_allocator() {
+    let cli = Sandbox::new("exhausted_ids");
+    let last = Task::new(u32::MAX, "last", Priority::Low, None);
+    let mut manager = TaskManager::from_tasks(vec![last]);
+    manager.remove_task(u32::MAX).unwrap();
+    manager.save_to_path(&cli.db()).unwrap();
+    let before = fs::read(cli.db()).unwrap();
+    assert!(
+        cli.run(&["add", "overflow"], false)
+            .contains("no more task IDs")
+    );
+    assert_eq!(fs::read(cli.db()).unwrap(), before);
+}
+
+#[test]
 fn json_escapes_control_characters_and_keeps_unicode() {
     let task = Task::new(7, "甲\0\"\\\t\n\r\u{1f}乙", Priority::High, None);
     let json = TaskManager::from_tasks(vec![task]).export_json();
@@ -208,6 +263,13 @@ fn malformed_files_are_preserved_and_help_remains_available() {
     let cli = Sandbox::new("corrupt");
     fs::create_dir(cli.0.join("data")).unwrap();
     for contents in [
+        "#last-id\t0",
+        "#last-id\t+1",
+        "#last-id\t4294967296",
+        "#last-id\t1\textra",
+        "#last-id\t3\n#last-id\t4",
+        "#last-id\t1\n2\ttodo\tlow\t\tbad maximum",
+        "1\ttodo\thigh\t\tkeep\n#last-id\t3",
         "1\ttodo\thigh\t\tfirst\n1\tdone\tlow\t\tsecond",
         "0\ttodo\tmedium\t\tzero",
         "1\ttodo\tmedium\t\t   ",

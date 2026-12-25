@@ -4,6 +4,8 @@ use std::fs;
 use std::io::{self, Write};
 use std::path::Path;
 
+const LAST_ID_PREFIX: &str = "#last-id\t";
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TaskStatus {
     Todo,
@@ -193,7 +195,7 @@ pub struct TaskStats {
 #[derive(Debug)]
 pub struct TaskManager {
     tasks: Vec<Task>,
-    next_id: Option<u32>,
+    last_id: u32,
 }
 
 impl Default for TaskManager {
@@ -206,18 +208,15 @@ impl TaskManager {
     pub fn new() -> Self {
         Self {
             tasks: Vec::new(),
-            next_id: Some(1),
+            last_id: 0,
         }
     }
 
+    /// Starts a new ID sequence from the largest supplied ID. Use
+    /// [`Self::load_from_path`] to retain the IDs of previously deleted tasks.
     pub fn from_tasks(tasks: Vec<Task>) -> Self {
-        let next_id = tasks
-            .iter()
-            .map(|task| task.id)
-            .max()
-            .unwrap_or(0)
-            .checked_add(1);
-        Self { tasks, next_id }
+        let last_id = tasks.iter().map(|task| task.id).max().unwrap_or(0);
+        Self { tasks, last_id }
     }
 
     pub fn tasks(&self) -> &[Task] {
@@ -235,10 +234,13 @@ impl TaskManager {
                 "task title cannot contain tabs or line breaks",
             ));
         }
-        let id = self.next_id.ok_or("no more task IDs available")?;
+        let id = self
+            .last_id
+            .checked_add(1)
+            .ok_or("no more task IDs available")?;
         let task = Task::new(id, trimmed, new_task.priority, new_task.due_date);
         self.tasks.push(task);
-        self.next_id = id.checked_add(1);
+        self.last_id = id;
 
         Ok(self.tasks.last().expect("task was just pushed"))
     }
@@ -355,7 +357,7 @@ impl TaskManager {
 
     pub fn save_to_path(&self, path: &Path) -> io::Result<()> {
         let mut ids = HashSet::new();
-        let content = self
+        let mut rows = self
             .tasks
             .iter()
             .map(|task| {
@@ -374,10 +376,14 @@ impl TaskManager {
                     task.title
                 ))
             })
-            .collect::<io::Result<Vec<_>>>()?
-            .join("\n");
+            .collect::<io::Result<Vec<_>>>()?;
 
-        write_file(path, &content)
+        // Keep ordinary task files unchanged. Only a deleted maximum needs
+        // extra state, saved in the same atomic replacement as the rows.
+        if self.last_id != 0 && !ids.contains(&self.last_id) {
+            rows.insert(0, format!("{LAST_ID_PREFIX}{}", self.last_id));
+        }
+        write_file(path, &rows.join("\n"))
     }
 
     pub fn load_from_path(path: &Path) -> io::Result<Self> {
@@ -391,7 +397,26 @@ impl TaskManager {
         let mut ids = HashSet::new();
         let mut tasks = Vec::new();
 
-        for line in content.lines().filter(|line| !line.trim().is_empty()) {
+        let mut lines = content
+            .lines()
+            .filter(|line| !line.trim().is_empty())
+            .peekable();
+        let mut saved_last_id = None;
+        if let Some(raw) = lines
+            .peek()
+            .and_then(|line| line.strip_prefix(LAST_ID_PREFIX))
+        {
+            let id = raw
+                .parse::<u32>()
+                .ok()
+                .filter(|&id| id > 0 && raw.bytes().all(|c| c.is_ascii_digit()))
+                .ok_or_else(|| {
+                    io::Error::new(io::ErrorKind::InvalidData, "invalid last task id")
+                })?;
+            saved_last_id = Some(id);
+            lines.next();
+        }
+        for line in lines {
             let mut parts = line.splitn(5, '\t');
             let id = parts
                 .next()
@@ -433,7 +458,17 @@ impl TaskManager {
             });
         }
 
-        Ok(Self::from_tasks(tasks))
+        let mut manager = Self::from_tasks(tasks);
+        if let Some(id) = saved_last_id {
+            if id < manager.last_id {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "last task id is smaller than an existing task id",
+                ));
+            }
+            manager.last_id = id;
+        }
+        Ok(manager)
     }
 }
 
