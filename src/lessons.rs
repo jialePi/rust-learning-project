@@ -215,7 +215,7 @@ pub fn print_lesson(id: &str) -> Result<(), String> {
         "01" | "02" => "cargo run --example 01_basics",
         "03" => "cargo run --example 02_ownership",
         "04" => "cargo run --example 03_structs_enums",
-        "06" => "cargo run --example 04_error_handling",
+        "06" => "cargo run --example 04_error_handling -- bad-42 9 -24",
         "07" => "cargo run --example 05_generics_traits",
         "09" | "10" => "cargo run --example 06_collections_iterators",
         "11" => "cargo test --all-targets",
@@ -225,6 +225,9 @@ pub fn print_lesson(id: &str) -> Result<(), String> {
         _ => "cargo check --all-targets",
     };
     println!("Run · 运行  {command}");
+    if lesson.id == "11" {
+        println!("Chapter examples · 章节示例  cargo test --doc");
+    }
 
     let challenge = match lesson.id {
         "02" => Some("level_01"),

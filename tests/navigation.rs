@@ -48,6 +48,21 @@ fn help_stage_and_chapter_shortcuts_work() {
 }
 
 #[test]
+fn chapter_commands_match_the_daily_practice_instructions() {
+    let plan = include_str!("../docs/30-day-plan.md");
+    for (chapter, command) in [
+        (
+            "06",
+            "cargo run --example 04_error_handling -- bad-42 9 -24",
+        ),
+        ("11", "cargo test --doc"),
+    ] {
+        assert!(navigate(&["show", chapter]).contains(command));
+        assert!(plan.contains(command));
+    }
+}
+
+#[test]
 fn invalid_requests_return_an_actionable_error() {
     for args in [
         &["show"][..],

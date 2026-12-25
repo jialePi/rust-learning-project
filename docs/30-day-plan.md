@@ -36,7 +36,7 @@ Run `cargo run -- show 03` with the chapter number for that day. Open the printe
 | 6 | 04 | Run `03_structs_enums`. Add a message variant and handle it. 新增一种消息并补齐匹配分支。 |
 | 7 | 04 | Model a task’s status as an enum and test both states. 用枚举表示任务状态并验证两种状态。 |
 | 8 | 05 | Trace a public function from `src/lib.rs` to its integration test. 从库入口追踪一个公共函数到集成测试。 |
-| 9 | 06 | Run `04_error_handling` with an invalid integer. Explain the error path. 传入无效整数并解释错误传播路径。 |
+| 9 | 06 | Run `cargo run --example 04_error_handling -- bad-42 9 -24`. Explain why the last value still runs. 解释前两个输入出错后，为什么程序仍能处理最后一个数。 |
 | 10 | 06 | Pass level 03. Add a negative even input. 通过第 3 关，再补一个负偶数用例。 |
 | 11 | 07 | Run `05_generics_traits` and implement the same trait for a second type. 为第二种类型实现相同的 trait。 |
 | 12 | 07 | Try `largest` on an empty slice. Explain its return type. 用空切片调用 `largest` 并解释返回类型。 |
@@ -57,7 +57,7 @@ Run `cargo run -- show 03` with the chapter number for that day. Open the printe
 | 27 | 16 | Follow the [CLI walkthrough](16-capstone.md#try-the-task-manager) and inspect the JSON. 完成命令行实操并检查导出内容。 |
 | 28 | 17–18 | Define five terms in both languages and explain one compiler diagnostic. 用双语解释五个术语，解读一条编译器诊断。 |
 | 29 | 16 | Add one CLI failure case to `tests/capstone.rs` and run `cargo test --test capstone`. 增加一个命令失败用例并运行测试。 |
-| 30 | 16 | Run `cargo test --all-targets`, check all five starters and demonstrate your project. 跑完整测试，复测五关并演示项目。 |
+| 30 | 16 | Run `cargo test --all-targets` and `cargo test --doc`, check all five starters and demonstrate your project. 运行常规测试和文档测试，复测五关并演示项目。 |
 
 ## If You Fall Behind | 如果进度落后了怎么办
 

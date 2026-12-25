@@ -124,6 +124,18 @@ assert!(parse_and_double("abc").is_err());
 
 `?` 将解析错误传给调用者。最大的 `u32` 翻倍后需要 33 位，所以要在乘法之前转为 `u64`。
 
+Try passing your own inputs to [the example](../examples/04_error_handling.rs). With no arguments it uses `18`, `7` and `abc`.
+
+在仓库根目录运行[示例程序](../examples/04_error_handling.rs)，把自己的输入放在 `--` 后面。省略参数时，程序会演示 `18`、`7` 和 `abc` 三种情况。
+
+```sh
+cargo run --example 04_error_handling -- bad-42 9 -24
+```
+
+Trace [`half_of_even`](../src/intermediate.rs) for each input. The `?` returns early for `bad-42`. The integer `9` reaches the parity check and fails it. The caller handles each error with `match`, so it still prints `-24 -> -12`.
+
+逐个跟踪输入在 [`half_of_even`](../src/intermediate.rs) 中的执行路径。`bad-42` 解析失败，`?` 让函数提前返回。`9` 可以解析，但无法通过偶数检查。调用者用 `match` 分别处理两次错误，所以最终仍能看到 `-24 -> -12`。
+
 ### Example 3 · A factorial that fits · 能放进整数的阶乘
 
 Try the two functions in [fundamentals.rs](../src/fundamentals.rs). Both return the exact value of 12! in a `u32`. The next multiplication exceeds the limit of 4,294,967,295.
