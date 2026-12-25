@@ -1,0 +1,102 @@
+use rust_learning_project::lessons::all_lessons;
+use std::{fs, path::Path, process::Command};
+
+fn navigate(args: &[&str]) -> String {
+    let result = Command::new(env!("CARGO_BIN_EXE_rust_learning_project"))
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(result.status.success(), "{args:?} {:?}", result.stderr);
+    String::from_utf8(result.stdout).unwrap()
+}
+
+#[test]
+fn every_chapter_leads_to_existing_material_in_both_languages() {
+    let lessons = all_lessons();
+    let roadmap = navigate(&[]);
+    let list = navigate(&["list"]);
+    let readme = include_str!("../README.md");
+    assert_eq!(lessons.len(), 19);
+    for (number, lesson) in lessons.iter().enumerate() {
+        let id = lesson.id;
+        assert_eq!(id, format!("{number:02}"));
+        let summary = navigate(&["show", id]);
+        let chapter = fs::read_to_string(lesson.document).unwrap();
+        assert!(chapter.starts_with(&format!("# {id} ")));
+        for title in [lesson.title, lesson.title_en] {
+            assert!(summary.contains(title));
+            assert!(list.contains(title));
+        }
+        assert!(roadmap.contains(lesson.document));
+        assert!(summary.contains(lesson.document));
+        assert!(readme.contains(&format!("]({})", lesson.document)));
+        for suffix in ["exercises", "solutions"] {
+            let path = format!("docs/{suffix}/{id}-{suffix}.md");
+            let expected = (1..=16).contains(&number);
+            assert_eq!(Path::new(&path).is_file(), expected, "{path}");
+            assert_eq!(summary.contains(&path), expected, "{path}");
+            assert_eq!(readme.contains(&format!("]({path})")), expected, "{path}");
+        }
+    }
+}
+
+#[test]
+fn help_stage_and_chapter_shortcuts_work() {
+    assert!(navigate(&["stage"]).contains("docs/30-day-plan.md"));
+    assert!(navigate(&["--help"]).contains("cargo run -- show 03"));
+    assert_eq!(navigate(&["show", "03"]), navigate(&["show", "3"]));
+}
+
+#[test]
+fn invalid_requests_return_an_actionable_error() {
+    for args in [
+        &["show"][..],
+        &["show", "19"],
+        &["show", ""],
+        &["show", "3", "4"],
+        &["show", "003"],
+        &["stage", "bad"],
+        &["typo"],
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_rust_learning_project"))
+            .args(args)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2), "{args:?}");
+        assert!(!output.stderr.is_empty());
+        assert!(output.stdout.is_empty());
+    }
+}
+
+#[test]
+fn chapter_commands_point_to_real_examples_and_challenge_targets() {
+    let manifest = include_str!("../exercises/Cargo.toml");
+    let guide = include_str!("../exercises/README.md");
+    for (chapter, example) in [
+        ("02", "01_basics"),
+        ("03", "02_ownership"),
+        ("04", "03_structs_enums"),
+        ("06", "04_error_handling"),
+        ("07", "05_generics_traits"),
+        ("10", "06_collections_iterators"),
+        ("13", "07_concurrency"),
+        ("14", "08_async_intro"),
+    ] {
+        assert!(navigate(&["show", chapter]).contains(&format!("cargo run --example {example}")));
+        assert!(Path::new(&format!("examples/{example}.rs")).is_file());
+    }
+    for (chapter, level) in [
+        ("02", 1),
+        ("03", 2),
+        ("06", 3),
+        ("09", 4),
+        ("10", 4),
+        ("16", 5),
+    ] {
+        let target = format!("level_{level:02}");
+        let command = format!("cargo test --manifest-path exercises/Cargo.toml --test {target}");
+        assert!(navigate(&["show", chapter]).contains(&command));
+        assert!(manifest.contains(&format!("name = \"{target}\"")));
+        assert!(guide.contains(&command));
+    }
+}

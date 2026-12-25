@@ -74,61 +74,35 @@ rust_learning_project/
 
 ## Main Documentation Path | 主线文档路径
 
-The current chapter sequence includes:
-
-- `00` roadmap and study method
-- `01` environment and first program
-- `02` basic syntax
-- `03` ownership and borrowing
-- `04` structs, enums, and pattern matching
-- `05` modules and project structure
-- `06` error handling
-- `07` generics and traits
-- `08` lifetimes
-- `09` collections and strings
-- `10` iterators and closures
-- `11` testing and tooling
-- `12` smart pointers
-- `13` concurrency
-- `14` async
-- `15` engineering practice and ecosystem
-- `16` capstone planning
-- `17` Rust terminology glossary
-- `18` common compiler errors
-
-当前主线章节包括：
-
-- `00` 学习路线与学习方法
-- `01` 环境与第一个程序
-- `02` 基础语法
-- `03` 所有权与借用
-- `04` 结构体、枚举与模式匹配
-- `05` 模块与项目结构
-- `06` 错误处理
-- `07` 泛型与 trait
-- `08` 生命周期
-- `09` 集合与字符串
-- `10` 迭代器与闭包
-- `11` 测试与工具链
-- `12` 智能指针
-- `13` 并发
-- `14` 异步
-- `15` 工程化与生态
-- `16` 毕业项目规划
-- `17` Rust 术语词汇表
-- `18` 常见编译器报错
+| # | Chapter · 章节 | Practice · 练习 | Notes · 参考 |
+|---|---|---|---|
+| 00 | [Roadmap and Study Method · 学习路线与学习方法](docs/00-roadmap.md) | — | — |
+| 01 | [Environment Setup and Your First Program · 环境安装与第一个程序](docs/01-environment.md) | [Try it · 动手](docs/exercises/01-exercises.md) | [Review · 对照](docs/solutions/01-solutions.md) |
+| 02 | [Basic Syntax · 基础语法](docs/02-basics.md) | [Try it · 动手](docs/exercises/02-exercises.md) | [Review · 对照](docs/solutions/02-solutions.md) |
+| 03 | [Ownership, Borrowing, References, and Slices · 所有权、借用、引用与切片](docs/03-ownership.md) | [Try it · 动手](docs/exercises/03-exercises.md) | [Review · 对照](docs/solutions/03-solutions.md) |
+| 04 | [Structs, Enums, and Pattern Matching · 结构体、枚举与模式匹配](docs/04-structs-enums-match.md) | [Try it · 动手](docs/exercises/04-exercises.md) | [Review · 对照](docs/solutions/04-solutions.md) |
+| 05 | [Modules, Packages, Crates, and `use` · 模块、包、Crate 与 `use`](docs/05-modules-crates.md) | [Try it · 动手](docs/exercises/05-exercises.md) | [Review · 对照](docs/solutions/05-solutions.md) |
+| 06 | [Error Handling · 错误处理](docs/06-error-handling.md) | [Try it · 动手](docs/exercises/06-exercises.md) | [Review · 对照](docs/solutions/06-solutions.md) |
+| 07 | [Generics and Traits · 泛型与 Trait](docs/07-generics-traits.md) | [Try it · 动手](docs/exercises/07-exercises.md) | [Review · 对照](docs/solutions/07-solutions.md) |
+| 08 | [Lifetimes · 生命周期](docs/08-lifetimes.md) | [Try it · 动手](docs/exercises/08-exercises.md) | [Review · 对照](docs/solutions/08-solutions.md) |
+| 09 | [Collections and Strings · 集合与字符串](docs/09-collections.md) | [Try it · 动手](docs/exercises/09-exercises.md) | [Review · 对照](docs/solutions/09-solutions.md) |
+| 10 | [Iterators and Closures · 迭代器与闭包](docs/10-iterators-closures.md) | [Try it · 动手](docs/exercises/10-exercises.md) | [Review · 对照](docs/solutions/10-solutions.md) |
+| 11 | [Testing and Tooling · 测试与工具链](docs/11-testing-tooling.md) | [Try it · 动手](docs/exercises/11-exercises.md) | [Review · 对照](docs/solutions/11-solutions.md) |
+| 12 | [Smart Pointers · 智能指针](docs/12-smart-pointers.md) | [Try it · 动手](docs/exercises/12-exercises.md) | [Review · 对照](docs/solutions/12-solutions.md) |
+| 13 | [Concurrency · 并发](docs/13-concurrency.md) | [Try it · 动手](docs/exercises/13-exercises.md) | [Review · 对照](docs/solutions/13-solutions.md) |
+| 14 | [Async · 异步](docs/14-async.md) | [Try it · 动手](docs/exercises/14-exercises.md) | [Review · 对照](docs/solutions/14-solutions.md) |
+| 15 | [Engineering Practice and Ecosystem · 工程化与生态](docs/15-ecosystem.md) | [Try it · 动手](docs/exercises/15-exercises.md) | [Review · 对照](docs/solutions/15-solutions.md) |
+| 16 | [Capstone Project · 毕业实战项目](docs/16-capstone.md) | [Try it · 动手](docs/exercises/16-exercises.md) | [Review · 对照](docs/solutions/16-solutions.md) |
+| 17 | [Rust Terminology and Bilingual Glossary · Rust 术语与双语词汇表](docs/17-rust-terminology.md) | — | — |
+| 18 | [Common Compiler Errors and How to Read Them · 常见编译器报错与阅读方法](docs/18-common-compiler-errors.md) | — | — |
 
 ## How to Use the Project | 如何使用这个项目
 
 ### Read the roadmap first | 先读路线图
 
-Start here:
+Install [Rust](https://rustup.rs/) 1.85 or newer for edition 2024. Open a terminal in the repository root and run the learning navigator.
 
-```bash
-cargo run
-```
-
-从这里开始：
+安装支持 2024 版的 [Rust](https://rustup.rs/) 1.85 或更新版本。在仓库根目录运行学习导航。
 
 ```bash
 cargo run
@@ -171,11 +145,25 @@ cargo run --example 08_async_intro
 cargo test
 ```
 
+### Get feedback on your code | 检查自己的练习
+
+Open the [five challenges](exercises/README.md) and edit [the first starter](exercises/level_01_basics/starter.rs). The command below checks your implementation. Expect failures until you fill in the two functions. The root `cargo test` checks the reference solutions.
+
+打开[实战五关](exercises/README.md)，修改[第一关起始代码](exercises/level_01_basics/starter.rs)。用下方命令检查自己的实现。两个函数写完之前，测试失败是正常的。根目录的 `cargo test` 检查参考答案。
+
+```bash
+cargo test --manifest-path exercises/Cargo.toml --test level_01
+```
+
 ### Explore the capstone CLI | 体验毕业项目 CLI
 
 ```bash
 cargo run --bin capstone_task_manager -- help
 ```
+
+Run the [task manager walkthrough](docs/16-capstone.md#try-the-task-manager) in a separate directory to keep the sample data intact.
+
+按[任务管理器实操](docs/16-capstone.md#try-the-task-manager)在独立目录运行，保留仓库的示例数据。
 
 ## Recommended Study Flow | 推荐学习流程
 
@@ -263,21 +251,8 @@ Rust 编译器报错往往很密集，但也非常有教学价值。目标不只
 
 ## 30-Day Plan and Daily Use | 30 天计划与日常使用
 
-Use the study plan here:
-
-- [docs/30-day-plan.md](/Users/joyler/rust-learning-project/docs/30-day-plan.md)
-
-使用这份学习计划：
-
-- [docs/30-day-plan.md](/Users/joyler/rust-learning-project/docs/30-day-plan.md)
-
-Use the daily checklist here:
-
-- [docs/daily-checklist.md](/Users/joyler/rust-learning-project/docs/daily-checklist.md)
-
-使用这份打卡表：
-
-- [docs/daily-checklist.md](/Users/joyler/rust-learning-project/docs/daily-checklist.md)
+- [30-day study plan · 30 天学习计划](docs/30-day-plan.md)
+- [Daily checklist · 每日打卡表](docs/daily-checklist.md)
 
 ## Important Note About Verification | 关于验证的重要说明
 

@@ -8,17 +8,13 @@ This checklist is a support tool, not a grading tool. Its purpose is to help you
 
 ## What to Check Each Day | 每天建议检查什么
 
-- Did I read something carefully?
-- Did I run something and inspect the result?
-- Did I write or modify code myself?
-- Did I record one confusion or one insight?
+Copy this section for each day in the [study plan](30-day-plan.md). 每天可复制这一段，配合[学习计划](30-day-plan.md)使用。
 
-每天建议检查这几件事：
-
-- 我今天有没有认真读一点内容？
-- 我有没有运行某个东西并观察结果？
-- 我有没有亲手写或修改代码？
-- 我有没有记录一个困惑点或收获点？
+- [ ] Day and chapter · 天数与章节 ____
+- [ ] Command and observed result · 运行的命令与观察到的结果 ____
+- [ ] My code change or test · 我亲手修改的代码或测试 ____
+- [ ] One question or insight · 一个疑问或收获 ____
+- [ ] Tomorrow’s first step · 明天的第一步 ____
 
 ## Why This Matters | 为什么这样做有用
 

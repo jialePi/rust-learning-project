@@ -1,21 +1,24 @@
 use rust_learning_project::capstone::task_tracker::{DueDate, NewTask, Priority, TaskManager};
-use std::env;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+use std::{env, fs, io};
 
-fn data_path() -> PathBuf {
-    PathBuf::from("data").join("tasks.db")
-}
+const DATA_DIR: &str = "data";
+const DATABASE: &str = "tasks.db";
 
 fn default_export_path() -> PathBuf {
-    PathBuf::from("data").join("tasks.json")
+    PathBuf::from(DATA_DIR).join("tasks.json")
 }
 
 fn print_help() {
     println!("Capstone Project: CLI Task Manager");
     println!("=================================");
-    println!("Commands:");
+    println!("Commands · 命令");
+    println!("  Use -- before a title starting with -- · 标题以 -- 开头时，先输入单独的 --");
     println!("  cargo run --bin capstone_task_manager -- add \"Learn ownership\"");
-    println!("  cargo run --bin capstone_task_manager -- add \"Build capstone\" --priority high --due 2026-05-01");
+    println!(
+        "  cargo run --bin capstone_task_manager -- add \"Build capstone\" --priority high --due 2026-05-01"
+    );
     println!("  cargo run --bin capstone_task_manager -- list");
     println!("  cargo run --bin capstone_task_manager -- search ownership");
     println!("  cargo run --bin capstone_task_manager -- done 1");
@@ -25,112 +28,140 @@ fn print_help() {
     println!("  cargo run --bin capstone_task_manager -- export-json data/custom_tasks.json");
 }
 
-fn main() {
-    let args: Vec<String> = env::args().collect();
-    let path = data_path();
-    let mut manager = TaskManager::load_from_path(&path).unwrap_or_else(|error| {
-        eprintln!("failed to load tasks: {error}");
-        std::process::exit(1);
-    });
+fn main() -> ExitCode {
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{error}");
+            ExitCode::FAILURE
+        }
+    }
+}
 
-    match args.get(1).map(String::as_str) {
-        None | Some("help") | Some("--help") | Some("-h") => print_help(),
-        Some("add") => {
-            let input = parse_add_command(&args[2..]);
-            match input.and_then(|new_task| manager.add_task(new_task)) {
-                Ok(task) => {
-                    let task_id = task.id;
-                    let task_title = task.title.clone();
-                    manager.save_to_path(&path).expect("failed to save tasks");
-                    println!("Added task #{task_id}: {task_title}");
-                }
-                Err(error) => eprintln!("{error}"),
-            }
+fn run() -> Result<(), String> {
+    let mut args = env::args().skip(1);
+    let command = args.next().unwrap_or_else(|| String::from("help"));
+    let args: Vec<_> = args.collect();
+    if matches!(command.as_str(), "help" | "--help" | "-h") {
+        print_help();
+        return Ok(());
+    }
+
+    let path = Path::new(DATA_DIR).join(DATABASE);
+    let mut manager = TaskManager::load_from_path(&path)
+        .map_err(|error| format!("failed to load {}: {error}", path.display()))?;
+    let save = |manager: &TaskManager| {
+        manager
+            .save_to_path(&path)
+            .map_err(|error| format!("failed to save {}: {error}", path.display()))
+    };
+
+    match command.as_str() {
+        "add" => {
+            let task = manager.add_task(parse_add_command(&args)?)?;
+            let message = format!("Added task #{}: {}", task.id, task.title);
+            save(&manager)?;
+            println!("{message}");
         }
-        Some("list") => println!("{}", manager.render()),
-        Some("search") => {
-            let keyword = args.get(2).map(String::as_str).unwrap_or("");
-            println!("{}", manager.render_search(keyword));
+        "search" => println!("{}", manager.render_search(&args.join(" "))),
+        "done" | "remove" => {
+            let [raw] = args.as_slice() else {
+                return Err(format!("{command} requires exactly one task ID"));
+            };
+            let id = raw
+                .parse::<u32>()
+                .ok()
+                .filter(|id| *id > 0)
+                .ok_or("task ID must be a positive integer")?;
+            let message = if command == "done" {
+                manager.complete_task(id)?;
+                "Task marked as done"
+            } else {
+                manager.remove_task(id)?;
+                "Task removed"
+            };
+            save(&manager)?;
+            println!("{message}");
         }
-        Some("done") => {
-            let id = parse_id(args.get(2));
-            match id.and_then(|id| manager.complete_task(id)) {
-                Ok(()) => {
-                    manager.save_to_path(&path).expect("failed to save tasks");
-                    println!("Task marked as done");
-                }
-                Err(error) => eprintln!("{error}"),
-            }
+        "export-json" if args.len() <= 1 => {
+            let export_path = args
+                .first()
+                .map(PathBuf::from)
+                .unwrap_or_else(default_export_path);
+            check_export_path(&export_path, &path).map_err(|error| error.to_string())?;
+            manager
+                .export_json_to_path(&export_path)
+                .map_err(|error| format!("failed to export JSON: {error}"))?;
+            println!("Exported JSON to {}", export_path.display());
         }
-        Some("remove") => {
-            let id = parse_id(args.get(2));
-            match id.and_then(|id| manager.remove_task(id).map(|_| ())) {
-                Ok(()) => {
-                    manager.save_to_path(&path).expect("failed to save tasks");
-                    println!("Task removed");
-                }
-                Err(error) => eprintln!("{error}"),
-            }
-        }
-        Some("stats") => {
+        "list" if args.is_empty() => println!("{}", manager.render()),
+        "stats" if args.is_empty() => {
             let stats = manager.stats();
             println!("Total tasks: {}", stats.total);
             println!("Completed: {}", stats.completed);
             println!("Pending: {}", stats.pending);
             println!("High priority pending: {}", stats.high_priority_pending);
         }
-        Some("export-json") => {
-            let export_path = args
-                .get(2)
-                .map(PathBuf::from)
-                .unwrap_or_else(default_export_path);
-            match manager.export_json_to_path(&export_path) {
-                Ok(()) => println!("Exported JSON to {}", export_path.display()),
-                Err(error) => eprintln!("failed to export json: {error}"),
-            }
-        }
-        Some(other) => {
-            eprintln!("unknown command: {other}");
-            print_help();
+        "list" | "stats" | "export-json" => return Err(format!("too many arguments to {command}")),
+        other => {
+            return Err(format!(
+                "unknown command: {other}. Run with --help for usage."
+            ));
         }
     }
+    Ok(())
+}
+
+fn check_export_path(output: &Path, database: &Path) -> io::Result<()> {
+    let conflict = io::Error::new(
+        io::ErrorKind::InvalidInput,
+        "export would overwrite the task database",
+    );
+    if database.try_exists()? {
+        if output.try_exists()? && output.canonicalize()? == database.canonicalize()? {
+            return Err(conflict);
+        }
+        return Ok(());
+    }
+
+    // Before the first save, also avoid creating tasks.db as a directory.
+    let data = Path::new(DATA_DIR);
+    let mut parent = PathBuf::from(".");
+    for component in output.components() {
+        if component.as_os_str().eq_ignore_ascii_case(DATABASE) {
+            fs::create_dir_all(&parent)?;
+            if data.try_exists()? && parent.canonicalize()? == data.canonicalize()? {
+                return Err(conflict);
+            }
+        }
+        parent.push(component);
+    }
+    Ok(())
 }
 
 fn parse_add_command(args: &[String]) -> Result<NewTask, String> {
-    if args.is_empty() {
-        return Err(String::from("please provide a task title"));
-    }
-
     let mut title_parts = Vec::new();
     let mut priority = Priority::Medium;
     let mut due_date = None;
-    let mut index = 0;
+    let mut args = args.iter().map(String::as_str);
 
-    while index < args.len() {
-        match args[index].as_str() {
+    while let Some(value) = args.next() {
+        match value {
             "--priority" => {
-                let raw = args
-                    .get(index + 1)
-                    .ok_or_else(|| String::from("missing value after --priority"))?;
-                priority = parse_priority(raw)?;
-                index += 2;
+                priority = parse_priority(args.next().ok_or("missing value after --priority")?)?
             }
             "--due" => {
-                let raw = args
-                    .get(index + 1)
-                    .ok_or_else(|| String::from("missing value after --due"))?;
-                due_date = Some(DueDate::parse(raw)?);
-                index += 2;
+                due_date = Some(DueDate::parse(
+                    args.next().ok_or("missing value after --due")?,
+                )?)
             }
-            value => {
-                title_parts.push(value.to_string());
-                index += 1;
+            "--" => {
+                title_parts.extend(args);
+                break;
             }
+            option if option.starts_with("--") => return Err(format!("unknown option: {option}")),
+            word => title_parts.push(word),
         }
-    }
-
-    if title_parts.is_empty() {
-        return Err(String::from("task title cannot be empty"));
     }
 
     Ok(NewTask::new(title_parts.join(" "))
@@ -145,10 +176,4 @@ fn parse_priority(raw: &str) -> Result<Priority, String> {
         "high" => Ok(Priority::High),
         _ => Err(String::from("priority must be one of: low, medium, high")),
     }
-}
-
-fn parse_id(raw: Option<&String>) -> Result<u32, String> {
-    raw.ok_or_else(|| String::from("please provide a task id"))?
-        .parse::<u32>()
-        .map_err(|_| String::from("task id must be a positive integer"))
 }

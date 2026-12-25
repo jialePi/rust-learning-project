@@ -92,7 +92,10 @@ fn task_manager_persists_to_disk() {
     assert_eq!(loaded.tasks()[0].status, TaskStatus::Done);
     assert_eq!(loaded.tasks()[0].title, "写 README");
     assert_eq!(loaded.tasks()[0].priority, Priority::Low);
-    assert_eq!(loaded.tasks()[0].due_date.as_ref().unwrap().as_str(), "2026-04-30");
+    assert_eq!(
+        loaded.tasks()[0].due_date.as_ref().unwrap().as_str(),
+        "2026-04-30"
+    );
 
     std::fs::remove_file(path).ok();
 }

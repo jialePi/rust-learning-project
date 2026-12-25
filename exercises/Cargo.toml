@@ -1,0 +1,26 @@
+[package]
+name = "rust_learning_challenges"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Keep unfinished student work out of the repository's normal test suite.
+[[test]]
+name = "level_01"
+path = "level_01_basics/starter.rs"
+
+[[test]]
+name = "level_02"
+path = "level_02_ownership/starter.rs"
+
+[[test]]
+name = "level_03"
+path = "level_03_errors/starter.rs"
+
+[[test]]
+name = "level_04"
+path = "level_04_collections/starter.rs"
+
+[[test]]
+name = "level_05"
+path = "level_05_capstone_prep/starter.rs"

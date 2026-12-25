@@ -107,3 +107,9 @@ You tried to use `.await` outside an async context.
 In multi-threaded runtimes, some tasks must be safely movable across threads. Captured values may be preventing that.
 
 在多线程运行时中，有些任务必须能安全地在线程之间移动，而被捕获的值可能阻止了这一点。
+
+## Observe a single poll · 观察一次轮询
+
+Run `cargo run --example 08_async_intro`. The [example](../examples/08_async_intro.rs) polls each future once. The greeting returns `Ready` immediately. The second future returns `Pending` and is dropped. The demonstration uses `Waker::noop()`, so it cannot schedule another poll. A real executor keeps pending work alive and arranges to poll again when woken.
+
+运行 `cargo run --example 08_async_intro`。[示例](../examples/08_async_intro.rs) 对每个 future 只轮询一次。问候函数立即返回 `Ready`，第二个 future 返回 `Pending` 后被丢弃。演示用的 `Waker::noop()` 不会重新调度任务。实际执行器会保留未就绪的任务，收到唤醒后再轮询。

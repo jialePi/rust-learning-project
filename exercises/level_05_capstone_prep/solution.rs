@@ -25,8 +25,12 @@ impl Task {
     }
 }
 
+#[cfg(not(test))]
 fn main() {
     let task = Task::new(1, "finish rust capstone");
     println!("{task:?}");
     println!("done? {}", task.is_done());
 }
+
+#[cfg(test)]
+mod checks;

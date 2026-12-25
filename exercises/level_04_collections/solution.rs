@@ -18,7 +18,11 @@ fn count_words(text: &str) -> HashMap<String, usize> {
     counts
 }
 
+#[cfg(not(test))]
 fn main() {
     println!("{:?}", even_squares(&[1, 2, 3, 4, 5, 6]));
     println!("{:?}", count_words("rust rust ownership borrow"));
 }
+
+#[cfg(test)]
+mod checks;

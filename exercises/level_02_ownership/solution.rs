@@ -13,9 +13,13 @@ fn first_word(text: &str) -> &str {
     }
 }
 
+#[cfg(not(test))]
 fn main() {
     let mut message = String::from("hello");
     append_world(&mut message);
     println!("len = {}", length_of(&message));
     println!("first = {}", first_word(&message));
 }
+
+#[cfg(test)]
+mod checks;

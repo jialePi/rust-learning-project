@@ -1,6 +1,7 @@
-use std::fmt::{Display, Formatter};
+use std::collections::HashSet;
+use std::fmt::{Display, Formatter, Write as _};
 use std::fs;
-use std::io;
+use std::io::{self, Write};
 use std::path::Path;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -79,7 +80,9 @@ impl DueDate {
         if is_valid_due_date(raw) {
             Ok(Self(raw.to_string()))
         } else {
-            Err(String::from("due date must be in YYYY-MM-DD format"))
+            Err(String::from(
+                "due date must be a valid date in YYYY-MM-DD format",
+            ))
         }
     }
 
@@ -111,10 +114,19 @@ fn is_valid_due_date(raw: &str) -> bool {
         }
     }
 
-    let month = raw[5..7].parse::<u32>().ok();
-    let day = raw[8..10].parse::<u32>().ok();
-
-    matches!(month, Some(1..=12)) && matches!(day, Some(1..=31))
+    // Every byte is now an ASCII digit or one of the two separators.
+    let year = raw[..4].parse::<u32>().unwrap();
+    let month = raw[5..7].parse::<u32>().unwrap();
+    let day = raw[8..].parse::<u32>().unwrap();
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let last_day = match month {
+        2 if leap => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        _ => return false,
+    };
+    year > 0 && (1..=last_day).contains(&day)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -178,22 +190,33 @@ pub struct TaskStats {
     pub high_priority_pending: usize,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct TaskManager {
     tasks: Vec<Task>,
-    next_id: u32,
+    next_id: Option<u32>,
+}
+
+impl Default for TaskManager {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl TaskManager {
     pub fn new() -> Self {
         Self {
             tasks: Vec::new(),
-            next_id: 1,
+            next_id: Some(1),
         }
     }
 
     pub fn from_tasks(tasks: Vec<Task>) -> Self {
-        let next_id = tasks.iter().map(|task| task.id).max().unwrap_or(0) + 1;
+        let next_id = tasks
+            .iter()
+            .map(|task| task.id)
+            .max()
+            .unwrap_or(0)
+            .checked_add(1);
         Self { tasks, next_id }
     }
 
@@ -207,14 +230,15 @@ impl TaskManager {
             return Err(String::from("task title cannot be empty"));
         }
 
-        let task = Task::new(
-            self.next_id,
-            trimmed,
-            new_task.priority,
-            new_task.due_date,
-        );
+        if trimmed.contains(['\t', '\n', '\r']) {
+            return Err(String::from(
+                "task title cannot contain tabs or line breaks",
+            ));
+        }
+        let id = self.next_id.ok_or("no more task IDs available")?;
+        let task = Task::new(id, trimmed, new_task.priority, new_task.due_date);
         self.tasks.push(task);
-        self.next_id += 1;
+        self.next_id = id.checked_add(1);
 
         Ok(self.tasks.last().expect("task was just pushed"))
     }
@@ -326,22 +350,15 @@ impl TaskManager {
     }
 
     pub fn export_json_to_path(&self, path: &Path) -> io::Result<()> {
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        fs::write(path, self.export_json())
+        write_file(path, &self.export_json())
     }
 
     pub fn save_to_path(&self, path: &Path) -> io::Result<()> {
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-
         let content = self
             .tasks
             .iter()
             .map(|task| {
-                let title = task.title.replace('\t', "    ").replace('\n', " ");
+                let title = task.title.replace(['\t', '\n', '\r'], " ");
                 let due = task
                     .due_date
                     .as_ref()
@@ -359,15 +376,16 @@ impl TaskManager {
             .collect::<Vec<_>>()
             .join("\n");
 
-        fs::write(path, content)
+        write_file(path, &content)
     }
 
     pub fn load_from_path(path: &Path) -> io::Result<Self> {
-        if !path.exists() {
-            return Ok(Self::new());
-        }
-
-        let content = fs::read_to_string(path)?;
+        let content = match fs::read_to_string(path) {
+            Ok(content) => content,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Self::new()),
+            Err(error) => return Err(error),
+        };
+        let mut ids = HashSet::new();
         let mut tasks = Vec::new();
 
         for line in content.lines().filter(|line| !line.trim().is_empty()) {
@@ -375,7 +393,10 @@ impl TaskManager {
             let id = parts
                 .next()
                 .and_then(|raw| raw.parse::<u32>().ok())
-                .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid task id"))?;
+                .filter(|id| *id != 0 && ids.insert(*id))
+                .ok_or_else(|| {
+                    io::Error::new(io::ErrorKind::InvalidData, "invalid or duplicate task id")
+                })?;
             let status = parts
                 .next()
                 .and_then(TaskStatus::from_storage)
@@ -394,13 +415,14 @@ impl TaskManager {
                     return Err(io::Error::new(
                         io::ErrorKind::InvalidData,
                         "missing due date field",
-                    ))
+                    ));
                 }
             };
             let title = parts
                 .next()
+                .filter(|title| !title.trim().is_empty() && !title.contains(['\t', '\r']))
                 .map(str::to_string)
-                .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing task title"))?;
+                .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid task title"))?;
 
             tasks.push(Task {
                 id,
@@ -415,6 +437,52 @@ impl TaskManager {
     }
 }
 
+// Write next to the destination so a failed write leaves the old file intact.
+fn write_file(path: &Path, content: &str) -> io::Result<()> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let permissions = match fs::symlink_metadata(path) {
+        Ok(metadata) if metadata.is_file() && !metadata.permissions().readonly() => {
+            Some(metadata.permissions())
+        }
+        Ok(_) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "expected a writable regular file",
+            ));
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => None,
+        Err(error) => return Err(error),
+    };
+
+    let mut temp = path.as_os_str().to_owned();
+    temp.push(format!(".{}.tmp", std::process::id()));
+    let mut file = fs::File::create_new(&temp)?;
+    let result = (|| {
+        if let Some(permissions) = permissions {
+            file.set_permissions(permissions)?;
+        }
+        file.write_all(content.as_bytes())?;
+        file.sync_all()?;
+        drop(file);
+        fs::rename(&temp, path)
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    result
+}
+
 fn escape_json(raw: &str) -> String {
-    raw.replace('\\', "\\\\").replace('"', "\\\"")
+    let mut escaped = String::with_capacity(raw.len());
+    for ch in raw.chars() {
+        match ch {
+            '\\' => escaped.push_str("\\\\"),
+            '"' => escaped.push_str("\\\""),
+            '\0'..='\u{1f}' => write!(escaped, "\\u{:04x}", ch as u32).unwrap(),
+            _ => escaped.push(ch),
+        }
+    }
+    escaped
 }

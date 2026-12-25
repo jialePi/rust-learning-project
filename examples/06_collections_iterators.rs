@@ -11,7 +11,7 @@ fn word_frequency(text: &str) -> HashMap<&str, usize> {
 }
 
 fn main() {
-    let numbers = vec![1, 2, 3, 4, 5, 6];
+    let numbers = [1, 2, 3, 4, 5, 6];
     let squared_even: Vec<i32> = numbers
         .iter()
         .filter(|number| *number % 2 == 0)

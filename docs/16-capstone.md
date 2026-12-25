@@ -107,3 +107,45 @@ A project is not complete just because the happy path runs once. Completion mean
 By the end, you should feel that Rust is no longer a list of chapters. It has become a tool you can use to build a real, structured program.
 
 完成之后，你应该会感觉：Rust 不再是一串章节标题，而已经变成你可以拿来构建真实、结构化程序的工具。
+
+## Try the task manager
+
+### 运行任务管理器
+
+Start in the repository root with a POSIX shell. The binary stores tasks under the current working directory, so this example uses an empty temporary directory. The first ID there is 1.
+
+在仓库根目录用兼容 POSIX 的终端执行。程序在当前目录下保存数据。下例进入空的临时目录，第一条任务的 ID 为 1，不会改动仓库中的示例数据。
+
+```sh
+cargo build --bin capstone_task_manager
+manager="$PWD/target/debug/capstone_task_manager"
+(
+  work=$(mktemp -d) || exit 1
+  cd "$work" || exit 1
+  "$manager" add "Learn Rust" --priority high --due 2028-02-29
+  "$manager" list
+  "$manager" search rust
+  "$manager" done 1
+  "$manager" stats
+  "$manager" export-json
+  cat data/tasks.json
+  "$manager" remove 1
+  "$manager" list
+)
+```
+
+After `done 1`, look for `Completed: 1` and `High priority pending: 0`. After `remove 1`, expect `No tasks found`. The default export is a snapshot of the tasks at export time.
+
+执行 `done 1` 后，统计应显示 `Completed: 1` 和 `High priority pending: 0`。执行 `remove 1` 后，列表应显示 `No tasks found`。默认导出文件保留导出时的任务快照。
+
+### Data and errors · 数据与错误处理
+
+- `data/tasks.db` uses tabs between fields and one line per task. Keep titles on one line without tabs. Use `add -- "--example"` for a title starting with `--`.
+- Use a valid calendar date from year 0001 through 9999 in `YYYY-MM-DD` format. Try `2026-02-29` and check the exit status with `echo $?`.
+- `export-json` writes `data/tasks.json` by default. A custom destination may replace an existing regular file. The CLI refuses to export over its database. Run commands sequentially because each invocation reads a snapshot.
+- On failure, read the message on standard error. If the database has an invalid record, back up the file before editing it. Run `cargo test --test capstone` from the repository root to check these cases in temporary directories.
+
+- `data/tasks.db` 每行一条任务，字段之间用制表符分隔。标题请写成一行且不含制表符。以 `--` 开头的标题可用 `add -- "--example"`。
+- 日期格式为 `YYYY-MM-DD`，使用 0001 至 9999 年间真实存在的日期。试着输入 `2026-02-29`，再用 `echo $?` 查看退出状态。
+- `export-json` 默认写入 `data/tasks.json`。自定义导出路径可能覆盖已有普通文件，程序会阻止导出到任务数据库。每次执行都会重新读取数据，请串行运行命令。
+- 操作失败时查看标准错误输出。遇到无效记录时，先备份数据库再修正。在仓库根目录执行 `cargo test --test capstone`，可在临时目录复测这些情况。
