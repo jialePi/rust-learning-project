@@ -55,6 +55,10 @@ fn chapter_commands_match_the_daily_practice_instructions() {
             "06",
             "cargo run --example 04_error_handling -- bad-42 9 -24",
         ),
+        (
+            "09",
+            "cargo run --example 06_collections_iterators -- Rust rust",
+        ),
         ("11", "cargo test --doc"),
     ] {
         assert!(navigate(&["show", chapter]).contains(command));

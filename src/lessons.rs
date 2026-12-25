@@ -98,7 +98,7 @@ pub fn all_lessons() -> Vec<Lesson> {
             title: "集合、字符串、HashMap",
             level: "进阶",
             goal: "掌握常用标准库容器。",
-            practice: "修改词频统计函数，使其忽略大小写。",
+            practice: "先预测 Rust rust 的两种计数，再解释为什么小写转换后的键使用 String。",
         },
         Lesson {
             id: "10",
@@ -217,7 +217,8 @@ pub fn print_lesson(id: &str) -> Result<(), String> {
         "04" => "cargo run --example 03_structs_enums",
         "06" => "cargo run --example 04_error_handling -- bad-42 9 -24",
         "07" => "cargo run --example 05_generics_traits",
-        "09" | "10" => "cargo run --example 06_collections_iterators",
+        "09" => "cargo run --example 06_collections_iterators -- Rust rust",
+        "10" => "cargo run --example 06_collections_iterators",
         "11" => "cargo test --all-targets",
         "13" => "cargo run --example 07_concurrency",
         "14" => "cargo run --example 08_async_intro",

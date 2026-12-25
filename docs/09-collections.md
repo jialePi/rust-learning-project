@@ -94,6 +94,26 @@ This example combines iteration, string processing, and a frequency map in one r
 
 这个例子把迭代、字符串处理和词频统计三件事结合在了一起，是非常典型的真实模式。
 
+### Compare the keys · 比较两种计数方式
+
+```sh
+cargo run --example 06_collections_iterators -- Rust rust
+cargo run --example 06_collections_iterators -- "Rust rust! 学习 学习"
+```
+
+Predict both word counts before running the commands. The first command produces these lines after the even squares.
+
+先预测两种计数结果，再运行命令。第一条命令打印偶数平方后会显示以下两行。
+
+```text
+exact = {"Rust": 1, "rust": 1}
+lowercase = {"rust": 2}
+```
+
+`exact` borrows each spelling as a slice, following the counting rule from level 04. The library function `intermediate::word_frequency` stores the result of `to_lowercase` in an owned `String`. Both split at whitespace and keep punctuation, so `rust!` remains a different key from `rust`. Both count in a `HashMap`. The example uses a `BTreeMap` for display to keep the order stable across runs.
+
+`exact` 借用原文切片作键，计数规则与第 4 关一致。库函数 `intermediate::word_frequency` 把 `to_lowercase` 生成的 `String` 存为键。两种方法都按空白字符分词并保留标点，所以 `rust!` 和 `rust` 仍是两个键。两者都使用 `HashMap` 计数。示例在显示时才转为 `BTreeMap`，便于多次运行时按同一顺序对照结果。
+
 ## Common Compiler Errors | 常见编译器报错
 
 ### `cannot borrow ... as mutable more than once at a time`

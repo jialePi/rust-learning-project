@@ -43,7 +43,7 @@ Run `cargo run -- show 03` with the chapter number for that day. Open the printe
 | 13 | 08 | Sketch the lifetimes of both inputs to `longest`. 画出 `longest` 两个输入的有效范围。 |
 | 14 | 08 | Write a failing borrow example and fix it by moving the use site. 写一段借用出错的代码，调整使用位置修复。 |
 | 15 | 09 | Run `06_collections_iterators`. Predict two word counts before checking. 预测两个词的出现次数再验证。 |
-| 16 | 09 | Compare `count_words` in level 04 with `intermediate::word_frequency` using `Rust rust`. 比较两个函数处理大小写的差异。 |
+| 16 | 09 | Run `cargo run --example 06_collections_iterators -- Rust rust`. Which line matches level 04’s `count_words`? Explain why `intermediate::word_frequency` has one key. 找出与第 4 关规则一致的一行，解释库函数为何只得到一个键。 |
 | 17 | 10 | Rewrite the even-square pipeline as a loop. Compare output order. 用循环重写偶数平方计算，比较输出顺序。 |
 | 18 | 10 | Pass level 04 with duplicates and empty input. 通过第 4 关，覆盖重复值与空输入。 |
 | 19 | 11 | Run `cargo test --test integration_tests`. Add a boundary assertion. 运行集成测试，添加一个边界断言。 |
