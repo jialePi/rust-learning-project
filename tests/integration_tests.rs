@@ -1,7 +1,9 @@
 use rust_learning_project::capstone::task_tracker::{
     DueDate, NewTask, Priority, TaskManager, TaskStatus,
 };
-use rust_learning_project::fundamentals::{add, describe_score, factorial, first_word};
+use rust_learning_project::fundamentals::{
+    add, checked_factorial, describe_score, factorial, first_word,
+};
 use rust_learning_project::intermediate::{
     half_of_even, largest, longest, parse_number, word_frequency,
 };
@@ -26,6 +28,23 @@ fn fundamentals_work() {
     assert_eq!(first_word("hello rust"), "hello");
     assert_eq!(factorial(0), 1);
     assert_eq!(factorial(5), 120);
+}
+
+#[test]
+fn factorial_checks_the_u32_boundary_before_multiplying() {
+    for (n, exact) in [(0, 1), (1, 1), (5, 120), (12, 479_001_600)] {
+        assert_eq!(checked_factorial(n), Some(exact));
+        assert_eq!(factorial(n), exact);
+    }
+    for n in [13, 34, u32::MAX] {
+        assert_eq!(checked_factorial(n), None);
+    }
+}
+
+#[test]
+#[should_panic(expected = "factorial exceeds u32")]
+fn factorial_never_returns_a_wrapped_value() {
+    factorial(34);
 }
 
 #[test]

@@ -124,6 +124,24 @@ assert!(parse_and_double("abc").is_err());
 
 `?` 将解析错误传给调用者。最大的 `u32` 翻倍后需要 33 位，所以要在乘法之前转为 `u64`。
 
+### Example 3 · A factorial that fits · 能放进整数的阶乘
+
+Try the two functions in [fundamentals.rs](../src/fundamentals.rs). Both return the exact value of 12! in a `u32`. The next multiplication exceeds the limit of 4,294,967,295.
+
+试试 [fundamentals.rs](../src/fundamentals.rs) 里的两个函数。12 的阶乘可以用 `u32` 精确表示，再乘以 13 就会超过上限 4,294,967,295。
+
+```rust
+use rust_learning_project::fundamentals::{checked_factorial, factorial};
+
+assert_eq!(factorial(12), 479_001_600);
+assert_eq!(checked_factorial(12), Some(479_001_600));
+assert_eq!(checked_factorial(13), None);
+```
+
+For input from a user, match on `checked_factorial(n)`. Its loop uses `checked_mul` and `?` to return `None` at the first overflow. The simpler `factorial(n)` expects the caller to ensure `n <= 12` and panics if that condition fails.
+
+处理用户输入时，可以用 `match` 分别处理 `checked_factorial(n)` 的两种结果。循环里的 `checked_mul` 配合 `?` 会在第一次溢出时返回 `None`。调用 `factorial(n)` 前要确保 `n <= 12`，否则程序会触发 panic。
+
 ## Common Compiler Errors | 常见编译器报错
 
 ### `the ? operator can only be used in a function that returns Result or Option`

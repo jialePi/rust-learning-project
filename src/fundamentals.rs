@@ -19,6 +19,21 @@ pub fn first_word(text: &str) -> &str {
     }
 }
 
+/// Returns the factorial when it fits in a `u32`. Both 0! and 1! are 1.
+pub fn checked_factorial(n: u32) -> Option<u32> {
+    let mut product = 1_u32;
+    for factor in 2..=n {
+        product = product.checked_mul(factor)?;
+    }
+    Some(product)
+}
+
+/// Computes the factorial for inputs from 0 through 12.
+///
+/// # Panics
+///
+/// Panics for `n > 12` in both debug and release builds. Use
+/// [`checked_factorial`] when the input may exceed this range.
 pub fn factorial(n: u32) -> u32 {
-    (1..=n).product::<u32>().max(1)
+    checked_factorial(n).expect("factorial exceeds u32")
 }
