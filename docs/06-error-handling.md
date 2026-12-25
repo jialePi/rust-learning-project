@@ -98,12 +98,9 @@ You should be able to distinguish absence from failure, choose between `Option` 
 fn parse_age(input: &str) -> Result<u32, std::num::ParseIntError> {
     input.parse::<u32>()
 }
-```
 
-```rust
-fn parse_age(input: &str) -> Result<u32, std::num::ParseIntError> {
-    input.parse::<u32>()
-}
+assert_eq!(parse_age("20"), Ok(20));
+assert!(parse_age("-1").is_err());
 ```
 
 The function advertises its uncertainty directly in the return type.
@@ -113,22 +110,19 @@ The function advertises its uncertainty directly in the return type.
 ### Example 2: Using `?` to Propagate | 示例 2：用 `?` 传播错误
 
 ```rust
-fn parse_and_double(input: &str) -> Result<u32, std::num::ParseIntError> {
+fn parse_and_double(input: &str) -> Result<u64, std::num::ParseIntError> {
     let n = input.parse::<u32>()?;
-    Ok(n * 2)
+    Ok(u64::from(n) * 2)
 }
+
+assert_eq!(parse_and_double("4294967295"), Ok(8_589_934_590));
+assert!(parse_and_double("4294967296").is_err());
+assert!(parse_and_double("abc").is_err());
 ```
 
-```rust
-fn parse_and_double(input: &str) -> Result<u32, std::num::ParseIntError> {
-    let n = input.parse::<u32>()?;
-    Ok(n * 2)
-}
-```
+`?` passes a parsing error back to the caller. Doubling the largest `u32` needs 33 bits, so the conversion to `u64` happens before multiplication.
 
-This keeps the function short while preserving explicit failure semantics.
-
-这种写法能让函数更短，但不会牺牲失败路径的显式性。
+`?` 将解析错误传给调用者。最大的 `u32` 翻倍后需要 33 位，所以要在乘法之前转为 `u64`。
 
 ## Common Compiler Errors | 常见编译器报错
 

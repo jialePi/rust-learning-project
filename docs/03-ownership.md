@@ -32,11 +32,6 @@ These rules are simple to say, but their consequences are far-reaching. They inf
 
 For simple stack-friendly types, assignment often behaves like copying. But for types such as `String`, assigning to another variable typically moves ownership:
 
-```rust
-let s1 = String::from("hello");
-let s2 = s1;
-```
-
 对于简单、适合按值复制的栈上类型，赋值常常像复制；但对于 `String` 这类类型，把值赋给另一个变量时通常会发生所有权转移：
 
 ```rust
@@ -230,29 +225,11 @@ fn main() {
 }
 ```
 
-```rust
-fn len_of(text: &str) -> usize {
-    text.len()
-}
-
-fn main() {
-    let name = String::from("Rust");
-    let n = len_of(&name);
-    println!("{name} has length {n}");
-}
-```
-
 The function only needs read access, so borrowing is a better fit than taking ownership.
 
 函数只需要读取数据，因此借用比接管所有权更合适。
 
 ### Example 2: Mutable Borrow for In-Place Change | 示例 2：用可变借用做原地修改
-
-```rust
-fn append_world(text: &mut String) {
-    text.push_str(" world");
-}
-```
 
 ```rust
 fn append_world(text: &mut String) {

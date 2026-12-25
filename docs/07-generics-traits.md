@@ -81,32 +81,24 @@ You should be able to write a generic function, implement a trait for a custom t
 ## Worked Example | 示例讲解
 
 ```rust
-fn largest<T: PartialOrd>(items: &[T]) -> &T {
-    let mut largest = &items[0];
+fn largest<T: PartialOrd>(items: &[T]) -> Option<&T> {
+    let mut largest = items.first()?;
     for item in items {
-        if item > largest {
+        if item.partial_cmp(largest)?.is_gt() {
             largest = item;
         }
     }
-    largest
+    Some(largest)
 }
+
+assert_eq!(largest(&[3, 8, 2, 13, 5]), Some(&13));
+assert_eq!(largest::<i32>(&[]), None);
+assert_eq!(largest(&[1.0, f64::NAN]), None);
 ```
 
-```rust
-fn largest<T: PartialOrd>(items: &[T]) -> &T {
-    let mut largest = &items[0];
-    for item in items {
-        if item > largest {
-            largest = item;
-        }
-    }
-    largest
-}
-```
+Run `cargo run --example 05_generics_traits` to try all three cases. The first `?` returns `None` for an empty slice. The second handles a comparison that `PartialOrd` cannot decide. The loop includes the first item so that a single `NaN` is caught too. Equal values keep the first reference.
 
-The generic parameter `T` allows reuse. The trait bound `PartialOrd` explains what comparison ability is required.
-
-泛型参数 `T` 带来了复用性，而 trait bound `PartialOrd` 则解释了：要完成比较，类型至少必须具备什么能力。
+运行 `cargo run --example 05_generics_traits` 试试这三种输入。第一个 `?` 让空切片直接返回 `None`。第二个 `?` 处理 `PartialOrd` 无法判断大小的情况。循环从首项开始，只有一个 `NaN` 时也能识别。遇到相等的最大值时，函数保留第一个值的引用。
 
 ## Common Compiler Errors | 常见编译器报错
 

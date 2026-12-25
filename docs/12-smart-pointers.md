@@ -105,19 +105,6 @@ fn main() {
 }
 ```
 
-```rust
-use std::rc::Rc;
-
-fn main() {
-    let value = Rc::new(String::from("shared"));
-    let a = Rc::clone(&value);
-    let b = Rc::clone(&value);
-
-    println!("{a}");
-    println!("{b}");
-}
-```
-
 This example shows that multiple owners can point to the same allocation, but only within a single-threaded setting.
 
 这个例子展示了：多个所有者可以指向同一份分配数据，但这个共享模型只适用于单线程场景。

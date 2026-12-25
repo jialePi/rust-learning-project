@@ -40,6 +40,16 @@ fn intermediate_helpers_work() {
 }
 
 #[test]
+fn maximum_borrows_the_first_tie_and_rejects_unordered_comparisons() {
+    let words = [String::from("rust"), String::from("rust")];
+    assert!(std::ptr::eq(largest(&words).unwrap(), &words[0]));
+    assert_eq!(largest(&[-3.0, -1.5, -2.0]), Some(&-1.5));
+    assert_eq!(largest(&[f64::NAN]), None);
+    assert_eq!(largest(&[f64::NAN, 2.0]), None);
+    assert_eq!(largest(&[1.0, f64::NAN, 2.0]), None);
+}
+
+#[test]
 fn word_frequency_is_case_insensitive() {
     let frequency = word_frequency("Rust rust ownership Borrow");
     assert_eq!(frequency.get("rust"), Some(&2));

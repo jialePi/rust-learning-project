@@ -108,35 +108,11 @@ struct Book {
 }
 ```
 
-```rust
-struct Book {
-    title: String,
-    author: String,
-    pages: u32,
-}
-```
-
 This type communicates that these three fields belong to one domain concept rather than living as unrelated variables.
 
 这个类型表达的是：这三个字段属于同一个业务概念，而不是三个彼此无关的变量。
 
 ### Example 2: Enum Plus Match | 示例 2：枚举配合匹配
-
-```rust
-enum Command {
-    Start,
-    Stop,
-    Restart,
-}
-
-fn handle(cmd: Command) {
-    match cmd {
-        Command::Start => println!("starting"),
-        Command::Stop => println!("stopping"),
-        Command::Restart => println!("restarting"),
-    }
-}
-```
 
 ```rust
 enum Command {

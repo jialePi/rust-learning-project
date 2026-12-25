@@ -75,26 +75,20 @@ You should be able to rewrite basic loops using common iterator tools, explain w
 ## Worked Example | 示例讲解
 
 ```rust
-fn even_squares(nums: &[i32]) -> Vec<i32> {
+fn even_squares(nums: &[i32]) -> Vec<i64> {
     nums.iter()
         .filter(|n| **n % 2 == 0)
-        .map(|n| n * n)
+        .map(|&n| i64::from(n).pow(2))
         .collect()
 }
+
+assert_eq!(even_squares(&[-4, 1, 2, 2]), [16, 4, 4]);
+assert_eq!(even_squares(&[i32::MIN]), [1_i64 << 62]);
 ```
 
-```rust
-fn even_squares(nums: &[i32]) -> Vec<i32> {
-    nums.iter()
-        .filter(|n| **n % 2 == 0)
-        .map(|n| n * n)
-        .collect()
-}
-```
+Follow one number through the pipeline. The filter keeps even numbers, the closure widens each to `i64` before squaring to avoid overflow, and `collect` preserves the original order.
 
-Read this as a pipeline: start from borrowed items, keep only evens, transform them into squares, and collect the result.
-
-把它读成一条数据管线会更容易：从借用元素开始，只保留偶数，把它们变成平方，再收集结果。
+跟着一个数看它经过的步骤。`filter` 保留偶数，闭包先把它转为 `i64` 再求平方以避免溢出，最后 `collect` 按原顺序收集结果。
 
 ## Common Compiler Errors | 常见编译器报错
 

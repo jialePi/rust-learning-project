@@ -128,12 +128,6 @@ This compiles and runs tests. Later, it becomes part of your normal development 
 
 The generated default usually looks like this:
 
-```rust
-fn main() {
-    println!("Hello, world!");
-}
-```
-
 自动生成的默认程序通常长这样：
 
 ```rust
@@ -219,13 +213,6 @@ Once that feels routine, your environment is no longer a blocker. It becomes an 
 ## Worked Example | 示例讲解
 
 Consider this first edit:
-
-```rust
-fn main() {
-    let language = "Rust";
-    println!("Hello from {language}!");
-}
-```
 
 看下面这个最小改动后的示例：
 

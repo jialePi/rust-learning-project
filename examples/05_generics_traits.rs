@@ -1,16 +1,5 @@
+use rust_learning_project::intermediate::largest;
 use std::fmt::Display;
-
-fn largest<T: PartialOrd>(items: &[T]) -> &T {
-    let mut largest = &items[0];
-
-    for item in items {
-        if item > largest {
-            largest = item;
-        }
-    }
-
-    largest
-}
 
 trait Summary {
     fn summarize(&self) -> String;
@@ -40,7 +29,9 @@ impl Display for Article {
 
 fn main() {
     let numbers = vec![3, 8, 2, 13, 5];
-    println!("largest number = {}", largest(&numbers));
+    println!("largest number = {:?}", largest(&numbers));
+    println!("empty slice = {:?}", largest::<i32>(&[]));
+    println!("with NaN = {:?}", largest(&[1.0, f64::NAN]));
 
     let article = Article {
         title: String::from("Rust Learning"),

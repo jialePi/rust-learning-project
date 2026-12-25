@@ -84,12 +84,6 @@ async fn greet() -> String {
 }
 ```
 
-```rust
-async fn greet() -> String {
-    String::from("hello")
-}
-```
-
 Even this tiny function does not immediately produce a `String`; it produces a future that can later yield a `String`.
 
 即使这么小的函数，也不会立刻产出 `String`；它产出的是一个 future，而这个 future 在之后某个时刻才会给出 `String`。

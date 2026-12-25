@@ -14,10 +14,6 @@ Rust syntax may look familiar if you have seen C-like languages before, but seve
 
 By default, Rust variables are immutable:
 
-```rust
-let x = 5;
-```
-
 默认情况下，Rust 变量是不可变的：
 
 ```rust
@@ -25,11 +21,6 @@ let x = 5;
 ```
 
 If a value needs to change, you must mark the binding as mutable:
-
-```rust
-let mut count = 0;
-count += 1;
-```
 
 如果一个值之后需要被修改，你必须显式把绑定声明成可变：
 
@@ -45,11 +36,6 @@ This design is not cosmetic. It helps you see, at the level of syntax, which par
 ### Shadowing | 变量遮蔽
 
 Rust also supports shadowing:
-
-```rust
-let spaces = "   ";
-let spaces = spaces.len();
-```
 
 Rust 还支持变量遮蔽：
 
@@ -69,10 +55,6 @@ Shadowing is especially useful when transforming data step by step while preserv
 ## Constants | 常量
 
 Constants use `const`, require an explicit type, and must be known at compile time:
-
-```rust
-const MAX_POINTS: u32 = 100_000;
-```
 
 常量使用 `const`，必须显式写出类型，而且值必须在编译期可确定：
 
@@ -114,10 +96,6 @@ The two core compound types introduced early are tuples and arrays.
 
 Tuples allow mixed types:
 
-```rust
-let user = ("Alice", 20, true);
-```
-
 元组允许组合不同类型：
 
 ```rust
@@ -125,10 +103,6 @@ let user = ("Alice", 20, true);
 ```
 
 Arrays store values of the same type and fixed length:
-
-```rust
-let nums = [1, 2, 3, 4, 5];
-```
 
 数组则存储同一类型、固定长度的值：
 
@@ -143,12 +117,6 @@ Arrays are useful when size is known and stable. Tuples are useful when you need
 ## Functions | 函数
 
 Functions are declared with `fn`:
-
-```rust
-fn add(a: i32, b: i32) -> i32 {
-    a + b
-}
-```
 
 函数使用 `fn` 定义：
 
@@ -180,12 +148,6 @@ Rust 里最重要的语法思想之一，就是很多结构本身都是表达式
 
 For example:
 
-```rust
-fn add(a: i32, b: i32) -> i32 {
-    a + b
-}
-```
-
 例如：
 
 ```rust
@@ -194,25 +156,19 @@ fn add(a: i32, b: i32) -> i32 {
 }
 ```
 
-The last line is an expression, so it becomes the return value. If you add a semicolon:
+The final expression supplies the return value. Try adding a semicolon and look for error `E0308`.
 
-```rust
+最后一个表达式提供返回值。试着加一个分号，观察编译器的 `E0308` 报错。
+
+```compile_fail,E0308
 fn add(a: i32, b: i32) -> i32 {
     a + b;
 }
 ```
 
-最后一行是表达式，因此它会成为返回值。如果你多写一个分号：
+The semicolon turns the expression into a statement. The block now evaluates to `()`, while the signature promises `i32`.
 
-```rust
-fn add(a: i32, b: i32) -> i32 {
-    a + b;
-}
-```
-
-then that line becomes a statement, and the function no longer returns the expected value.
-
-那么它就变成了语句，这个函数也就不再返回你想要的值。
+分号把表达式变成了语句，整个代码块的值变成 `()`，与函数签名中声明的 `i32` 不符。
 
 This expression-oriented style becomes increasingly important later when you write `match`, closures, iterator chains, and block-based initialization code.
 
@@ -233,16 +189,6 @@ This is a small rule with a big benefit: your intent stays explicit.
 ### `loop`
 
 `loop` creates an infinite loop:
-
-```rust
-let mut n = 0;
-loop {
-    n += 1;
-    if n == 3 {
-        break;
-    }
-}
-```
 
 `loop` 会创建一个无限循环：
 
@@ -269,12 +215,6 @@ Use `while` when repetition depends on a condition checked before each iteration
 ### `for`
 
 Use `for` for iterating over ranges and collections:
-
-```rust
-for i in 1..=5 {
-    println!("{i}");
-}
-```
 
 `for` 最适合遍历区间和集合：
 
@@ -356,18 +296,10 @@ fn grade(score: i32) -> &'static str {
         "C"
     }
 }
-```
 
-```rust
-fn grade(score: i32) -> &'static str {
-    if score >= 90 {
-        "A"
-    } else if score >= 75 {
-        "B"
-    } else {
-        "C"
-    }
-}
+assert_eq!(grade(74), "C");
+assert_eq!(grade(75), "B");
+assert_eq!(grade(90), "A");
 ```
 
 This example matters because `if` is being used as an expression. Each branch yields a value, and the entire `if` expression becomes the function result.
@@ -384,16 +316,8 @@ fn sum_to_100() -> i32 {
     }
     total
 }
-```
 
-```rust
-fn sum_to_100() -> i32 {
-    let mut total = 0;
-    for i in 1..=100 {
-        total += i;
-    }
-    total
-}
+assert_eq!(sum_to_100(), 5050);
 ```
 
 This demonstrates explicit mutation inside a loop while still using an expression as the final return value.

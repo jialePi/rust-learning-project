@@ -72,17 +72,14 @@ fn longest<'a>(x: &'a str, y: &'a str) -> &'a str {
         y
     }
 }
+
+assert_eq!(longest("rust", "学习"), "学习");
+assert_eq!(longest("abc", "xyz"), "abc");
 ```
 
-```rust
-fn longest<'a>(x: &'a str, y: &'a str) -> &'a str {
-    if x.len() >= y.len() {
-        x
-    } else {
-        y
-    }
-}
-```
+`str::len` counts UTF-8 bytes. The two characters in `学习` occupy six bytes. A tie returns the first argument.
+
+`str::len` 按 UTF-8 字节数计算长度。“学习”两个字占六个字节。长度相等时返回第一个参数。
 
 This does not make either input live longer. It only tells Rust that the returned reference is tied to the lifetime shared by the inputs.
 

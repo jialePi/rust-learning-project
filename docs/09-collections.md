@@ -84,18 +84,10 @@ fn word_count(text: &str) -> HashMap<&str, usize> {
     }
     map
 }
-```
 
-```rust
-use std::collections::HashMap;
-
-fn word_count(text: &str) -> HashMap<&str, usize> {
-    let mut map = HashMap::new();
-    for word in text.split_whitespace() {
-        *map.entry(word).or_insert(0) += 1;
-    }
-    map
-}
+let counts = word_count("Rust rust\t学习 学习");
+assert_eq!(counts.get("Rust"), Some(&1));
+assert_eq!(counts.get("学习"), Some(&2));
 ```
 
 This example combines iteration, string processing, and a frequency map in one realistic pattern.
