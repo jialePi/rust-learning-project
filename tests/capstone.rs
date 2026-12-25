@@ -323,3 +323,54 @@ fn non_utf8_arguments_report_errors_without_panicking() {
     }
     assert_eq!(fs::read(cli.db()).unwrap(), before);
 }
+
+#[test]
+fn concurrent_adds_keep_every_acknowledged_task_and_unique_ids() {
+    use std::sync::Barrier;
+    use std::thread;
+
+    let cli = Sandbox::new("writers");
+    let writers = 12;
+    let gate = Barrier::new(writers);
+    thread::scope(|scope| {
+        for index in 0..writers {
+            let gate = &gate;
+            let cli = &cli;
+            scope.spawn(move || {
+                let title = format!("task-{index}");
+                gate.wait();
+                cli.run(&["add", &title], true);
+            });
+        }
+    });
+
+    let saved = TaskManager::load_from_path(&cli.db()).unwrap();
+    assert_eq!(saved.tasks().len(), writers);
+    for (index, task) in saved.tasks().iter().enumerate() {
+        assert_eq!(task.id as usize, index + 1);
+        let title = format!("task-{index}");
+        assert!(saved.tasks().iter().any(|t| t.title == title));
+    }
+    assert!(!cli.0.join("data/tasks.db.lock").exists());
+}
+
+#[test]
+fn existing_write_lock_is_respected_and_keeps_reads_available() {
+    let cli = Sandbox::new("locked");
+    cli.run(&["add", "keep"], true);
+    let before = fs::read(cli.db()).unwrap();
+    let lock = cli.0.join("data/tasks.db.lock");
+    fs::write(&lock, "another writer").unwrap();
+    assert!(cli.run(&["list"], true).contains("keep"));
+    assert!(cli.run(&["remove", "1"], false).contains("tasks.db.lock"));
+    assert_eq!(fs::read(cli.db()).unwrap(), before);
+    assert_eq!(fs::read_to_string(&lock).unwrap(), "another writer");
+
+    fs::remove_file(&lock).unwrap();
+    cli.run(&["export-json", "data/new/../tasks.db.lock"], false);
+    assert!(!lock.exists());
+    cli.run(&["done", "99"], false);
+    assert!(!lock.exists());
+    cli.run(&["done", "1"], true);
+    assert!(cli.run(&["list"], true).contains("[DONE]"));
+}

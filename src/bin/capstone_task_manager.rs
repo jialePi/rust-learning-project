@@ -1,10 +1,48 @@
 use rust_learning_project::capstone::task_tracker::{DueDate, NewTask, Priority, TaskManager};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::{fs, io};
+use std::time::{Duration, Instant};
+use std::{fs, io, thread};
 
 const DATA_DIR: &str = "data";
 const DATABASE: &str = "tasks.db";
+const LOCK_FILE: &str = "data/tasks.db.lock";
+
+// Atomic replacement prevents torn files. The lock also prevents two writers
+// from reading the same old snapshot and then replacing one another's changes.
+struct WriteLock;
+
+impl WriteLock {
+    fn acquire() -> io::Result<Self> {
+        fs::create_dir_all(DATA_DIR)?;
+        let deadline = Instant::now() + Duration::from_secs(2);
+        loop {
+            match fs::File::create_new(LOCK_FILE) {
+                Ok(_) => return Ok(Self),
+                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
+                    if Instant::now() >= deadline {
+                        return Err(io::Error::new(
+                            io::ErrorKind::TimedOut,
+                            format!(
+                                "another writer may hold {LOCK_FILE}. Retry after it finishes."
+                            ),
+                        ));
+                    }
+                    thread::sleep(Duration::from_millis(10));
+                }
+                Err(error) => return Err(error),
+            }
+        }
+    }
+}
+
+impl Drop for WriteLock {
+    fn drop(&mut self) {
+        if let Err(error) = fs::remove_file(LOCK_FILE) {
+            eprintln!("could not release {LOCK_FILE}: {error}");
+        }
+    }
+}
 
 fn default_export_path() -> PathBuf {
     PathBuf::from(DATA_DIR).join("tasks.json")
@@ -49,6 +87,13 @@ fn run() -> Result<(), String> {
         return Ok(());
     }
 
+    // Keep the guard alive from before loading through the final save, even on error.
+    let _lock = match command.as_str() {
+        "add" | "done" | "remove" | "export-json" => Some(
+            WriteLock::acquire().map_err(|error| format!("cannot lock task database: {error}"))?,
+        ),
+        _ => None,
+    };
     let path = Path::new(DATA_DIR).join(DATABASE);
     let mut manager = TaskManager::load_from_path(&path)
         .map_err(|error| format!("failed to load {}: {error}", path.display()))?;
@@ -138,11 +183,17 @@ fn prepare_export_path(output: &Path, database: &Path) -> io::Result<()> {
     if let Some(parent) = output.parent() {
         fs::create_dir_all(parent)?;
     }
-    if database.try_exists()?
-        && output.try_exists()?
-        && output.canonicalize()? == database.canonicalize()?
-    {
-        return Err(conflict);
+    if output.try_exists()? {
+        let target = output.canonicalize()?;
+        if database.try_exists()? && target == database.canonicalize()? {
+            return Err(conflict);
+        }
+        if target == Path::new(LOCK_FILE).canonicalize()? {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "export would overwrite the write lock",
+            ));
+        }
     }
     Ok(())
 }

@@ -2,3 +2,5 @@
 .DS_Store
 
 /exercises/target
+
+/data/tasks.db.lock

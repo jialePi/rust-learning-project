@@ -142,10 +142,24 @@ After `done 1`, look for `Completed: 1` and `High priority pending: 0`. After `r
 
 - `data/tasks.db` uses tabs between fields and one line per task. Keep titles on one line without tabs. Use `add -- "--example"` for a title starting with `--`.
 - Use a valid calendar date from year 0001 through 9999 in `YYYY-MM-DD` format. Try `2026-02-29` and check the exit status with `echo $?`.
-- `export-json` writes `data/tasks.json` by default. A custom destination may replace an existing regular file. The CLI refuses to export over its database. Run commands sequentially because each invocation reads a snapshot.
+- `export-json` writes `data/tasks.json` by default. A custom destination may replace an existing regular file. The CLI refuses to export over its database or write lock.
 - On failure, read the message on standard error. If the database has an invalid record, back up the file before editing it. Run `cargo test --test capstone` from the repository root to check these cases in temporary directories.
 
 - `data/tasks.db` 每行一条任务，字段之间用制表符分隔。标题请写成一行且不含制表符。以 `--` 开头的标题可用 `add -- "--example"`。
 - 日期格式为 `YYYY-MM-DD`，使用 0001 至 9999 年间真实存在的日期。试着输入 `2026-02-29`，再用 `echo $?` 查看退出状态。
-- `export-json` 默认写入 `data/tasks.json`。自定义导出路径可能覆盖已有普通文件，程序会阻止导出到任务数据库。每次执行都会重新读取数据，请串行运行命令。
+- `export-json` 默认写入 `data/tasks.json`。自定义导出路径可能覆盖已有普通文件，程序会阻止导出到任务数据库或写锁文件。
 - 操作失败时查看标准错误输出。遇到无效记录时，先备份数据库再修正。在仓库根目录执行 `cargo test --test capstone`，可在临时目录复测这些情况。
+
+### Concurrent writers · 并发写入
+
+Two processes can both load the same task list. If each appends a task and replaces the file, the second save can silently discard the first addition. The CLI uses `File::create_new` to claim `data/tasks.db.lock` **before reading** for `add`, `done`, `remove` and `export-json`. Only one writer can claim the file. The `Drop` implementation releases it on success or error. Other writers wait for up to two seconds and then report a failure. Readers can still inspect the last saved snapshot.
+
+两个进程可能读到同一份任务列表。如果各自追加一项再覆盖文件，后保存的进程就会悄悄丢掉先保存的修改。CLI 执行 `add`、`done`、`remove` 和 `export-json` 时，先用 `File::create_new` 独占创建 `data/tasks.db.lock`，再读取数据库。成功或出错返回时，`Drop` 负责释放写锁。其他写入进程最多等待两秒，超时会明确报错。读取命令仍可查看上一次保存的内容。
+
+A forced termination may leave the lock behind. Retry first. Only remove a leftover lock after confirming that no writer is running. This convention coordinates CLI processes in one working directory. Other editors and direct library callers must coordinate their own writes.
+
+强制终止进程可能留下锁文件。先重试，确认没有任何写入进程运行后才可清理残留锁文件。这一约定协调同一工作目录中的 CLI 进程。外部编辑器和直接调用库的程序需要自行协调写入。
+
+```sh
+cargo test --test capstone concurrent_adds
+```
