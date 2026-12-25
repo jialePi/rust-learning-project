@@ -387,13 +387,22 @@ impl TaskManager {
     }
 
     pub fn load_from_path(path: &Path) -> io::Result<Self> {
-        let content = match fs::read_to_string(path) {
-            Ok(content) => content,
+        // Follow links to regular files, but never treat a device as an empty
+        // database or wait for a named pipe while holding the CLI write lock.
+        match fs::metadata(path) {
+            Ok(metadata) if metadata.is_file() => {}
+            Ok(_) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "expected a regular file for the task database",
+                ));
+            }
             Err(error) if error.kind() == io::ErrorKind::NotFound && !path.is_symlink() => {
                 return Ok(Self::new());
             }
             Err(error) => return Err(error),
-        };
+        }
+        let content = fs::read_to_string(path)?;
         let mut ids = HashSet::new();
         let mut tasks = Vec::new();
 

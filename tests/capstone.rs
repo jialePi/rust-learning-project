@@ -299,6 +299,44 @@ fn failed_save_reports_an_error_without_replacing_a_read_only_file() {
 }
 
 #[test]
+fn a_database_directory_cannot_replace_a_previous_export() {
+    let cli = Sandbox::new("directory_db");
+    fs::create_dir_all(cli.db()).unwrap();
+    let backup = cli.0.join("backup.json");
+    fs::write(&backup, "last good export").unwrap();
+    let message = cli.run(&["export-json", "backup.json"], false);
+    assert!(message.contains("regular file"), "{message}");
+    assert_eq!(fs::read_to_string(backup).unwrap(), "last good export");
+    assert!(!cli.0.join("data/tasks.db.lock").exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_device_link_cannot_be_mistaken_for_an_empty_database() {
+    use std::os::unix::fs::symlink;
+
+    let cli = Sandbox::new("device_db");
+    cli.run(&["add", "keep"], true);
+    cli.run(&["export-json"], true);
+    let backup = cli.0.join("data/tasks.json");
+    let previous = fs::read(&backup).unwrap();
+    let original = cli.0.join("original.db");
+    fs::rename(cli.db(), &original).unwrap();
+    symlink("/dev/null", cli.db()).unwrap();
+    for args in [&["list"][..], &["export-json"], &["add", "new"]] {
+        let message = cli.run(args, false);
+        assert!(message.contains("regular file"), "{message}");
+        assert_eq!(fs::read(&backup).unwrap(), previous);
+        assert!(!cli.0.join("data/tasks.db.lock").exists());
+    }
+    assert!(cli.db().is_symlink());
+    fs::remove_file(cli.db()).unwrap();
+    symlink(original, cli.db()).unwrap();
+    cli.run(&["export-json"], true);
+    assert_eq!(fs::read(&backup).unwrap(), previous);
+}
+
+#[test]
 fn newly_created_export_directories_cannot_hide_the_database() {
     let cli = Sandbox::new("new_dir");
     cli.run(&["add", "keep"], true);
