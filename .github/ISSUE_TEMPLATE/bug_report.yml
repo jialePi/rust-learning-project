@@ -1,0 +1,32 @@
+name: "Report a bug"
+description: "Share a minimal step that reproduces a problem."
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Use synthetic tasks only. Omit actual task history, personal paths and credentials."
+  - type: input
+    id: area
+    attributes:
+      label: "Chapter, example or CLI command"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Steps to reproduce"
+      description: "Include the Rust version, OS, minimal input and commands."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Expected and actual results"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "Commit, tag or version"
+    validations:
+      required: false
