@@ -140,6 +140,10 @@ cargo run --example 08_async_intro
 cargo run --example 08_async_intro -- --wake
 ```
 
+In the examples, `writeln!(out, ...)?` prints a line and passes any write error to `write_example`. That helper handles a reader closing the pipe early, as in `cargo run --example 01_basics | head -n 1`. Other write errors still fail the command. Chapter 06 explains `?`.
+
+示例用 `writeln!(out, ...)?` 输出一行，并把写入错误交给 `write_example` 处理。例如执行 `cargo run --example 01_basics | head -n 1` 时，读取方可能提前关闭管道，程序仍能正常退出。其他写入错误会让命令失败。第 06 章会讲解 `?`。
+
 ### Run tests | 运行测试
 
 ```bash

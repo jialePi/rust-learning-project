@@ -16,9 +16,8 @@ impl Summary for Article {
     }
 }
 
-fn notify<T: Summary + Display>(item: &T) {
-    println!("summary = {}", item.summarize());
-    println!("display = {item}");
+fn notify<T: Summary + Display>(item: &T) -> String {
+    format!("summary = {}\ndisplay = {item}", item.summarize())
 }
 
 impl Display for Article {
@@ -27,16 +26,18 @@ impl Display for Article {
     }
 }
 
-fn main() {
+fn main() -> Result<(), String> {
     let numbers = vec![3, 8, 2, 13, 5];
-    println!("largest number = {:?}", largest(&numbers));
-    println!("empty slice = {:?}", largest::<i32>(&[]));
-    println!("with NaN = {:?}", largest(&[1.0, f64::NAN]));
 
     let article = Article {
         title: String::from("Rust Learning"),
         author: String::from("Codex"),
     };
 
-    notify(&article);
+    rust_learning_project::write_example(|out| {
+        writeln!(out, "largest number = {:?}", largest(&numbers))?;
+        writeln!(out, "empty slice = {:?}", largest::<i32>(&[]))?;
+        writeln!(out, "with NaN = {:?}", largest(&[1.0, f64::NAN]))?;
+        writeln!(out, "{}", notify(&article))
+    })
 }

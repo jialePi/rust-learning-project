@@ -12,28 +12,36 @@ enum Message {
     Write(String),
 }
 
-fn handle_message(message: Message) {
+fn handle_message(message: Message) -> String {
     match message {
-        Message::Quit => println!("received quit"),
-        Message::Move { x, y } => println!("move to ({x}, {y})"),
-        Message::Write(text) => println!("text message: {text}"),
+        Message::Quit => String::from("received quit"),
+        Message::Move { x, y } => format!("move to ({x}, {y})"),
+        Message::Write(text) => format!("text message: {text}"),
     }
 }
 
-fn main() {
+fn main() -> Result<(), String> {
     let user = User {
         username: String::from("pokel"),
         active: true,
         sign_in_count: 3,
     };
 
-    println!("user = {:?}", user);
-    println!(
-        "username = {}, active = {}, sign_ins = {}",
-        user.username, user.active, user.sign_in_count
-    );
-
-    handle_message(Message::Move { x: 8, y: 13 });
-    handle_message(Message::Write(String::from("Rust enum is powerful")));
-    handle_message(Message::Quit);
+    let messages = [
+        Message::Move { x: 8, y: 13 },
+        Message::Write(String::from("Rust enum is powerful")),
+        Message::Quit,
+    ];
+    rust_learning_project::write_example(|out| {
+        writeln!(out, "user = {:?}", user)?;
+        writeln!(
+            out,
+            "username = {}, active = {}, sign_ins = {}",
+            user.username, user.active, user.sign_in_count
+        )?;
+        for message in messages {
+            writeln!(out, "{}", handle_message(message))?;
+        }
+        Ok(())
+    })
 }

@@ -71,26 +71,30 @@ fn observe<F: Future>(future: F) -> Observation<F::Output> {
 fn main() -> Result<(), String> {
     let args = rust_learning_project::cli_args()?;
     match args.as_slice() {
-        [] => {
-            println!("greet()    {:?}", poll_once(greet()));
-            println!("pending()  {:?}", poll_once(pending::<()>()));
-            println!("A future can be ready or pending. · Future 可能已经就绪，也可能仍需等待。");
-        }
-        [mode] if mode == "--wake" => {
+        [] => rust_learning_project::write_example(|out| {
+            writeln!(out, "greet()    {:?}", poll_once(greet()))?;
+            writeln!(out, "pending()  {:?}", poll_once(pending::<()>()))?;
+            writeln!(
+                out,
+                "A future can be ready or pending. · Future 可能已经就绪，也可能仍需等待。"
+            )
+        }),
+        [mode] if mode == "--wake" => rust_learning_project::write_example(|out| {
             for (name, result) in [
                 ("greet", observe(greet())),
                 ("greet_after_yield", observe(greet_after_yield())),
                 ("pending", observe(pending::<String>())),
             ] {
-                println!(
+                writeln!(
+                    out,
                     "{name}  first={:?}  wake={}  second={:?}",
                     result.first, result.woken, result.second
-                );
+                )?;
             }
-        }
-        _ => return Err("Usage: cargo run --example 08_async_intro -- [--wake]".into()),
+            Ok(())
+        }),
+        _ => Err("Usage: cargo run --example 08_async_intro -- [--wake]".into()),
     }
-    Ok(())
 }
 
 #[cfg(test)]

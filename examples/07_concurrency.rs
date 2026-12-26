@@ -20,10 +20,8 @@ fn worker_messages(build_message: fn(usize) -> String) -> Vec<String> {
     })
 }
 
-fn main() {
-    for message in worker_messages(|id| format!("worker {id} finished")) {
-        println!("{message}");
-    }
+fn main() -> Result<(), String> {
+    let messages = worker_messages(|id| format!("worker {id} finished"));
 
     let counter = Arc::new(Mutex::new(0));
     let mut handles = Vec::new();
@@ -41,7 +39,13 @@ fn main() {
         handle.join().unwrap();
     }
 
-    println!("counter = {}", *counter.lock().unwrap());
+    let total = *counter.lock().unwrap();
+    rust_learning_project::write_example(|out| {
+        for message in messages {
+            writeln!(out, "{message}")?;
+        }
+        writeln!(out, "counter = {total}")
+    })
 }
 
 #[cfg(test)]

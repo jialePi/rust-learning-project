@@ -25,13 +25,14 @@ fn main() -> Result<(), String> {
     let tuple = ("language", 2015);
     let numbers = [1, 2, 3, 4];
 
-    println!("Hello, {name}!");
-    println!("1 + 2 = {}", add(1, 2));
-    println!("counter = {counter}");
-    println!("tuple = ({}, {})", tuple.0, tuple.1);
-    println!("array sum seed = {}", numbers.iter().sum::<i32>());
-    println!("score result = {}", describe_score(88));
-    Ok(())
+    rust_learning_project::write_example(|out| {
+        writeln!(out, "Hello, {name}!")?;
+        writeln!(out, "1 + 2 = {}", add(1, 2))?;
+        writeln!(out, "counter = {counter}")?;
+        writeln!(out, "tuple = ({}, {})", tuple.0, tuple.1)?;
+        writeln!(out, "array sum seed = {}", numbers.iter().sum::<i32>())?;
+        writeln!(out, "score result = {}", describe_score(88))
+    })
 }
 
 #[cfg(test)]

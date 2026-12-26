@@ -10,30 +10,32 @@ fn append_rust(text: &mut String) {
 
 fn main() -> Result<(), String> {
     let args = rust_learning_project::cli_args()?;
-    let mut message = if args.is_empty() {
-        let name = String::from("Hello");
-        let (len, _) = lengths(&name);
-        println!("'{name}' length = {len}");
-        String::from("Learning")
-    } else {
-        let text = args.join(" ");
-        let (bytes, scalars) = lengths(&text);
-        println!(
-            "'{}' UTF-8 bytes = {bytes}, Unicode scalar values = {scalars}",
-            TerminalText(&text)
-        );
-        text
-    };
+    rust_learning_project::write_example(|out| {
+        let mut message = if args.is_empty() {
+            let name = String::from("Hello");
+            let (len, _) = lengths(&name);
+            writeln!(out, "'{name}' length = {len}")?;
+            String::from("Learning")
+        } else {
+            let text = args.join(" ");
+            let (bytes, scalars) = lengths(&text);
+            writeln!(
+                out,
+                "'{}' UTF-8 bytes = {bytes}, Unicode scalar values = {scalars}",
+                TerminalText(&text)
+            )?;
+            text
+        };
 
-    append_rust(&mut message);
-    println!("message = {}", TerminalText(&message));
+        append_rust(&mut message);
+        writeln!(out, "message = {}", TerminalText(&message))?;
 
-    let word = first_word(&message);
-    println!("first word = {}", TerminalText(word));
+        let word = first_word(&message);
+        writeln!(out, "first word = {}", TerminalText(word))?;
 
-    let moved = message;
-    println!("ownership moved to 'moved': {}", TerminalText(&moved));
-    Ok(())
+        let moved = message;
+        writeln!(out, "ownership moved to 'moved': {}", TerminalText(&moved))
+    })
 }
 
 #[cfg(test)]

@@ -33,9 +33,10 @@ fn main() -> Result<(), String> {
         .map(|number| number * number)
         .collect();
 
-    println!("squared_even = {squared_even:?}");
-    println!("{}", word_report(&args));
-    Ok(())
+    rust_learning_project::write_example(|out| {
+        writeln!(out, "squared_even = {squared_even:?}")?;
+        writeln!(out, "{}", word_report(&args))
+    })
 }
 
 #[cfg(test)]

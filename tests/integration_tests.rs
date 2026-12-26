@@ -20,6 +20,18 @@ fn temp_file(name: &str) -> PathBuf {
 }
 
 #[test]
+fn examples_accept_an_early_pipe_close_and_report_other_output_errors() {
+    use rust_learning_project::write_example;
+    use std::io::{ErrorKind, Write};
+
+    assert!(write_example(|_| Ok(())).is_ok());
+    assert!(write_example(|_| Err(ErrorKind::BrokenPipe.into())).is_ok());
+    let mut full = [0_u8; 0];
+    let result = write_example(|_| writeln!(&mut full[..], "lesson"));
+    assert!(result.unwrap_err().contains("cannot write example output"));
+}
+
+#[test]
 fn fundamentals_work() {
     assert_eq!(add(2, 3), 5);
     assert_eq!(describe_score(95), "excellent");

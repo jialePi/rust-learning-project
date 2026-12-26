@@ -18,10 +18,13 @@ fn report(mut samples: Vec<String>) -> Vec<String> {
 }
 
 fn main() -> Result<(), String> {
-    for line in report(cli_args()?) {
-        println!("{line}");
-    }
-    Ok(())
+    let lines = report(cli_args()?);
+    rust_learning_project::write_example(|out| {
+        for line in lines {
+            writeln!(out, "{line}")?;
+        }
+        Ok(())
+    })
 }
 
 #[cfg(test)]

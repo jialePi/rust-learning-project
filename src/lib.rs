@@ -4,6 +4,7 @@ pub mod intermediate;
 pub mod lessons;
 
 use std::fmt::{self, Write as _};
+use std::io;
 
 /// Read the UTF-8 arguments expected by both teaching CLIs without panicking on OS strings.
 pub fn cli_args() -> Result<Vec<String>, String> {
@@ -14,6 +15,18 @@ pub fn cli_args() -> Result<Vec<String>, String> {
                 .map_err(|_| String::from("Arguments must be valid UTF-8 · 参数需使用 UTF-8 编码"))
         })
         .collect()
+}
+
+/// Write a teaching example to stdout. A reader such as `head` may close
+/// the pipe early. Other write errors must still fail the example.
+pub fn write_example(
+    render: impl FnOnce(&mut dyn io::Write) -> io::Result<()>,
+) -> Result<(), String> {
+    match render(&mut io::stdout()) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == io::ErrorKind::BrokenPipe => Ok(()),
+        Err(error) => Err(format!("cannot write example output: {error}")),
+    }
 }
 
 /// Display one user-supplied field without emitting control characters.
