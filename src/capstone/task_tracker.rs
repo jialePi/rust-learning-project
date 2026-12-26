@@ -280,15 +280,17 @@ impl TaskManager {
         Ok(self.tasks.remove(index))
     }
 
+    /// Match a trimmed substring using Unicode lowercase and treating the two
+    /// lowercase forms of Greek sigma alike. An empty query returns all tasks.
     pub fn search(&self, keyword: &str) -> Vec<&Task> {
-        let keyword = keyword.trim().to_lowercase();
+        let keyword = search_key(keyword.trim());
         if keyword.is_empty() {
             return self.tasks.iter().collect();
         }
 
         self.tasks
             .iter()
-            .filter(|task| task.title.to_lowercase().contains(&keyword))
+            .filter(|task| search_key(&task.title).contains(&keyword))
             .collect()
     }
 
@@ -512,6 +514,17 @@ impl TaskManager {
             manager.last_id = id;
         }
         Ok(manager)
+    }
+}
+
+// Lowercasing "ΟΣ" yields "ος", but lowercasing the substring "Σ" yields "σ".
+// Keep the comparison independent of whether the letter ends a word.
+fn search_key(text: &str) -> String {
+    let lower = text.to_lowercase();
+    if lower.contains('ς') {
+        lower.replace('ς', "σ")
+    } else {
+        lower
     }
 }
 

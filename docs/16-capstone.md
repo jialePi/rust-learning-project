@@ -155,6 +155,12 @@ After `done 1`, look for `Completed: 1` and `High priority pending: 0`. After `r
 - `export-json` 默认写入 `data/tasks.json`，用 `remove` 删除最后一项后仍能更新快照。数据库缺失、文件为空或只有空白行时，请导出到新文件，以免意外截断数据库后又丢失旧备份。程序会阻止导出到任务数据库或写锁文件。
 - 操作失败时查看标准错误输出。遇到无效记录时，先备份数据库再修正。在仓库根目录执行 `cargo test --test capstone`，可在临时目录复测这些情况。
 
+### Searching a substring · 搜索标题片段
+
+Insert `run_task_manager add "ΟΣ"` and then `run_task_manager search Σ` before the final `)` in the walkthrough. Lowercasing the whole word produces `ος`, while lowercasing the last letter on its own produces `σ`. The search compares both forms as `σ` and keeps the original spelling for display and export.
+
+在上面示例最后一个 `)` 之前依次插入 `run_task_manager add "ΟΣ"` 和 `run_task_manager search Σ`。整个词转为小写会得到 `ος`，单独把最后一个字母转为小写会得到 `σ`。搜索时程序把这两种写法都当作 `σ` 来比较，显示和导出时保留原标题。
+
 ### Task IDs after deletion · 删除任务后的编号
 
 Try inserting `run_task_manager add "Review borrowing"` just before the final `)` in the walkthrough. It gets ID 2. Repeating `done 1` or `remove 1` now reports a missing task and leaves task 2 untouched.

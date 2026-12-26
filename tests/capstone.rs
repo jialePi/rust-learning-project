@@ -246,6 +246,26 @@ fn commands_persist_across_processes() {
 }
 
 #[test]
+fn searching_for_a_substring_handles_both_lowercase_forms_of_sigma() {
+    let cli = Sandbox::new("sigma");
+    for title in ["ΟΣ", "ΟΣΑ", "ος", "οσ", "学习"] {
+        cli.run(&["add", title], true);
+    }
+    let before = fs::read(cli.db()).unwrap();
+    let listing = cli.run(&["list"], true);
+    let expected: Vec<_> = listing.lines().take(4).collect();
+    for query in ["Σ", "σ", "ς", "ΟΣ", "οσ", "ος"] {
+        let found = cli.run(&["search", query], true);
+        assert_eq!(found.lines().collect::<Vec<_>>(), expected, "{query}");
+    }
+    assert_eq!(
+        cli.run(&["search", "σα"], true),
+        "#2 [TODO] (Medium) due:- ΟΣΑ\n"
+    );
+    assert_eq!(fs::read(cli.db()).unwrap(), before);
+}
+
+#[test]
 fn malformed_commands_do_not_create_a_data_directory() {
     let cli = Sandbox::new("no_data");
     for args in [
