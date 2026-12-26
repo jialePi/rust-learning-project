@@ -299,6 +299,41 @@ fn failed_save_reports_an_error_without_replacing_a_read_only_file() {
 }
 
 #[test]
+fn a_missing_database_cannot_erase_an_existing_snapshot() {
+    let cli = Sandbox::new("missing_database");
+    cli.run(&["add", "keep"], true);
+    cli.run(&["export-json"], true);
+    cli.run(&["export-json", "backup.json"], true);
+    let snapshot = cli.0.join("data/tasks.json");
+    let backup = cli.0.join("backup.json");
+    let previous = fs::read(&snapshot).unwrap();
+    let detached = cli.0.join("detached.db");
+    fs::rename(cli.db(), &detached).unwrap();
+
+    for args in [
+        &["export-json"][..],
+        &["export-json", "backup.json"],
+        &["export-json", "new/../backup.json"],
+    ] {
+        let message = cli.run(args, false);
+        assert!(message.contains("tasks.db") && message.contains("missing"));
+        assert_eq!(fs::read(&snapshot).unwrap(), previous);
+        assert_eq!(fs::read(&backup).unwrap(), previous);
+        assert!(!cli.db().exists());
+        assert!(!cli.0.join("data/tasks.db.lock").exists());
+    }
+
+    // A new destination and an intentionally emptied database are still valid.
+    cli.run(&["export-json", "first.json"], true);
+    let empty = r#"{"tasks":[]}"#;
+    assert_eq!(fs::read_to_string(cli.0.join("first.json")).unwrap(), empty);
+    fs::rename(detached, cli.db()).unwrap();
+    cli.run(&["remove", "1"], true);
+    cli.run(&["export-json"], true);
+    assert_eq!(fs::read_to_string(snapshot).unwrap(), empty);
+}
+
+#[test]
 fn a_database_directory_cannot_replace_a_previous_export() {
     let cli = Sandbox::new("directory_db");
     fs::create_dir_all(cli.db()).unwrap();

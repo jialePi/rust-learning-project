@@ -184,7 +184,8 @@ fn prepare_export_path(output: &Path, database: &Path) -> io::Result<()> {
         io::ErrorKind::InvalidInput,
         "export would overwrite the task database",
     );
-    if !database.try_exists()? {
+    let database_exists = database.try_exists()?;
+    if !database_exists {
         // Before the first save, also avoid creating tasks.db as a directory.
         let data = Path::new(DATA_DIR);
         let mut parent = PathBuf::from(".");
@@ -205,13 +206,24 @@ fn prepare_export_path(output: &Path, database: &Path) -> io::Result<()> {
     }
     if output.try_exists()? {
         let target = output.canonicalize()?;
-        if database.try_exists()? && target == database.canonicalize()? {
+        if database_exists && target == database.canonicalize()? {
             return Err(conflict);
         }
         if target == Path::new(LOCK_FILE).canonicalize()? {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "export would overwrite the write lock",
+            ));
+        }
+        // The empty list used for a fresh start might replace the only backup.
+        if !database_exists {
+            return Err(io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                format!(
+                    "{} is missing. Restore it or choose a new export path to keep {} intact.",
+                    database.display(),
+                    output.display()
+                ),
             ));
         }
     }
