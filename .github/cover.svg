@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 244" width="1200" height="244" role="img" aria-labelledby="t">
+  <title id="t">Learn Rust · SYSTEMS PROGRAMMING</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2=".45"><stop stop-color="#261e25"/><stop offset="1" stop-color="#65302d"/></linearGradient>
+    <pattern id="points" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="1" fill="#ffb097" opacity=".19"/></pattern>
+    <clipPath id="page"><rect width="1200" height="244" rx="21"/></clipPath>
+  </defs>
+  <g clip-path="url(#page)">
+    <rect width="1200" height="244" fill="url(#sky)"/>
+    <rect x="605" width="595" height="244" fill="url(#points)"/>
+    <circle cx="942" cy="121" r="203" fill="#ffb097" opacity=".055"/>
+    <circle cx="942" cy="121" r="178" stroke="#ffb097" opacity=".19" fill="none"/>
+    <g font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+      <g transform="translate(60 67)" fill="#ffc06b"><rect y="5" width="7" height="12" rx="2"/><rect x="12" width="7" height="17" rx="2"/><rect x="24" y="3" width="7" height="14" rx="2"/></g>
+      <text x="109" y="83" font-size="19" font-weight="650" fill="#ffb097" letter-spacing="3">SYSTEMS PROGRAMMING</text>
+      <text x="55" y="174" fill="#fff1db" font-size="81" font-weight="750" letter-spacing="-3">Learn Rust</text>
+    </g>
+    <g stroke-linecap="round" stroke-linejoin="round">
+      <path d="M682 150h87l26-26h81m126-12h79l32-32h51M775 74h50l16 16h20m187 78h63l20 20h33" fill="none" stroke="#ffc39d" stroke-width="2" opacity=".6"/>
+      <g fill="#ffd481"><circle cx="695" cy="150" r="6"/><circle cx="775" cy="74" r="6"/><circle cx="1161" cy="80" r="6"/><circle cx="1161" cy="188" r="6"/></g>
+      <g transform="translate(939 121)">
+        <g fill="#fa9567"><rect transform="rotate(0.00)" x="-13" y="-102" width="26" height="24" rx="4"/><rect transform="rotate(25.71)" x="-13" y="-102" width="26" height="24" rx="4"/><rect transform="rotate(51.43)" x="-13" y="-102" width="26" height="24" rx="4"/><rect transform="rotate(77.14)" x="-13" y="-102" width="26" height="24" rx="4"/><rect transform="rotate(102.86)" x="-13" y="-102" width="26" height="24" rx="4"/><rect transform="rotate(128.57)" x="-13" y="-102" width="26" height="24" rx="4"/><rect transform="rotate(154.29)" x="-13" y="-102" width="26" height="24" rx="4"/><rect transform="rotate(180.00)" x="-13" y="-102" width="26" height="24" rx="4"/><rect transform="rotate(205.71)" x="-13" y="-102" width="26" height="24" rx="4"/><rect transform="rotate(231.43)" x="-13" y="-102" width="26" height="24" rx="4"/><rect transform="rotate(257.14)" x="-13" y="-102" width="26" height="24" rx="4"/><rect transform="rotate(282.86)" x="-13" y="-102" width="26" height="24" rx="4"/><rect transform="rotate(308.57)" x="-13" y="-102" width="26" height="24" rx="4"/><rect transform="rotate(334.29)" x="-13" y="-102" width="26" height="24" rx="4"/></g>
+        <circle r="87" fill="#fa9567"/><circle r="73" fill="#31232b" stroke="#ffce94" stroke-width="4"/>
+        <path d="M-29-32-57 0l28 31m58-63L57 0 29 31" stroke="#fff2d9" fill="none" stroke-width="11"/>
+        <path d="M11-42-11 42" stroke="#ffa971" stroke-width="10"/>
+      </g>
+      <path transform="translate(733 100) scale(1.4)" d="M0 -10Q1 -1 10 0Q1 1 0 10Q-1 1 -10 0Q-1 -1 0 -10" fill="#ffd481"/>
+      <path transform="translate(1076 48) scale(1.1)" d="M0 -10Q1 -1 10 0Q1 1 0 10Q-1 1 -10 0Q-1 -1 0 -10" fill="#ffd481"/>
+      <path transform="translate(815 182) scale(1)" d="M0 -10Q1 -1 10 0Q1 1 0 10Q-1 1 -10 0Q-1 -1 0 -10" fill="#ffd481"/>
+      <path transform="translate(1105 134) scale(0.6)" d="M0 -10Q1 -1 10 0Q1 1 0 10Q-1 1 -10 0Q-1 -1 0 -10" fill="#ffd481"/>
+    </g>
+  </g>
+</svg>
