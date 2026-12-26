@@ -88,6 +88,41 @@ fn maximum_borrows_the_first_tie_and_rejects_unordered_comparisons() {
 }
 
 #[test]
+fn maximum_can_follow_two_incomparable_items() {
+    use std::cmp::Ordering;
+
+    // A frame fits another frame if both dimensions fit without rotation.
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    struct Frame(u32, u32);
+
+    impl PartialOrd for Frame {
+        fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+            if self == other {
+                Some(Ordering::Equal)
+            } else if self.0 <= other.0 && self.1 <= other.1 {
+                Some(Ordering::Less)
+            } else if self.0 >= other.0 && self.1 >= other.1 {
+                Some(Ordering::Greater)
+            } else {
+                None
+            }
+        }
+    }
+
+    let wide = Frame(3, 2);
+    let tall = Frame(2, 3);
+    let square = Frame(3, 3);
+    assert_eq!(largest(&[wide, tall]), None);
+    for frames in [
+        [wide, tall, square],
+        [square, tall, wide],
+        [tall, square, wide],
+    ] {
+        assert_eq!(largest(&frames), Some(&square));
+    }
+}
+
+#[test]
 fn word_frequency_is_case_insensitive() {
     let frequency = word_frequency("Rust rust ownership Borrow");
     assert_eq!(frequency.get("rust"), Some(&2));

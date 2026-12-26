@@ -82,13 +82,14 @@ You should be able to write a generic function, implement a trait for a custom t
 
 ```rust
 fn largest<T: PartialOrd>(items: &[T]) -> Option<&T> {
-    let mut largest = items.first()?;
-    for item in items {
-        if item.partial_cmp(largest)?.is_gt() {
-            largest = item;
+    let (mut candidate, rest) = items.split_first()?;
+    for item in rest {
+        if item > candidate {
+            candidate = item;
         }
     }
-    Some(largest)
+
+    items.iter().all(|item| item <= candidate).then_some(candidate)
 }
 
 assert_eq!(largest(&[3, 8, 2, 13, 5]), Some(&13));
@@ -96,9 +97,13 @@ assert_eq!(largest::<i32>(&[]), None);
 assert_eq!(largest(&[1.0, f64::NAN]), None);
 ```
 
-Run `cargo run --example 05_generics_traits` to try all three cases. The first `?` returns `None` for an empty slice. The second handles a comparison that `PartialOrd` cannot decide. The loop includes the first item so that a single `NaN` is caught too. Equal values keep the first reference.
+Run `cargo run --example 05_generics_traits` to try all three cases. The `?` returns `None` for an empty slice. The first pass changes the candidate only for a strictly larger item, keeping the first reference on a tie. The second pass checks every item against the candidate. Even a single `NaN` fails this check because `NaN <= NaN` is false.
 
-运行 `cargo run --example 05_generics_traits` 试试这三种输入。第一个 `?` 让空切片直接返回 `None`。第二个 `?` 处理 `PartialOrd` 无法判断大小的情况。循环从首项开始，只有一个 `NaN` 时也能识别。遇到相等的最大值时，函数保留第一个值的引用。
+运行 `cargo run --example 05_generics_traits` 试试这三种输入。遇到空切片时，`?` 会让函数直接返回 `None`。第一遍只在遇到更大的元素时更换候选值，因此相等时会保留第一个引用。第二遍检查每个元素是否都小于或等于候选值。即使切片中只有一个 `NaN`，也无法通过检查，因为 `NaN <= NaN` 为假。
+
+Why wait until the second pass? Imagine comparing rectangular frames by whether one fits inside another without rotating. Neither a 3×2 frame nor a 2×3 frame fits inside the other. A 3×3 frame fits both inside it. Returning early for the first incomparable pair would miss that maximum. Run `cargo test --test integration_tests maximum_can_follow` to check different orders.
+
+为什么要等到第二遍再判断？假设用“无需旋转就能放进另一个画框”来比较画框尺寸。3×2 和 2×3 的画框彼此都放不进去，但 3×3 的画框能容纳它们。遇到前两个无法比较的元素就返回，会错过后面的最大值。运行 `cargo test --test integration_tests maximum_can_follow`，可以检验不同排列下的结果。
 
 ## Common Compiler Errors | 常见编译器报错
 

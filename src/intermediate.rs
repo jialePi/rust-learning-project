@@ -26,17 +26,22 @@ pub fn word_frequency(text: &str) -> HashMap<String, usize> {
     counts
 }
 
-/// Borrow the first maximum. Return None for an empty slice or an undefined
-/// comparison, including a single NaN compared with itself.
+/// Borrow the first element greater than or equal to every element in the slice.
+/// Return `None` for an empty slice or when no such element exists, including
+/// any slice containing a floating-point NaN.
 pub fn largest<T: PartialOrd>(items: &[T]) -> Option<&T> {
-    let mut largest = items.first()?;
-    for item in items {
-        if item.partial_cmp(largest)?.is_gt() {
-            largest = item;
+    let (mut candidate, rest) = items.split_first()?;
+    for item in rest {
+        if item > candidate {
+            candidate = item;
         }
     }
 
-    Some(largest)
+    // Two incomparable items can both be smaller than a later candidate.
+    items
+        .iter()
+        .all(|item| item <= candidate)
+        .then_some(candidate)
 }
 
 pub fn longest<'a>(left: &'a str, right: &'a str) -> &'a str {
