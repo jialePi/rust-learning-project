@@ -629,7 +629,11 @@ fn database_symlinks_cannot_be_overwritten_via_their_targets() {
 fn invalid_in_memory_records_cannot_replace_a_valid_file() {
     let cli = Sandbox::new("invalid_records");
     cli.run(&["add", "keep"], true);
+    cli.run(&["export-json"], true);
     let before = fs::read(cli.db()).unwrap();
+    let snapshot = cli.0.join("data/tasks.json");
+    let previous = fs::read(&snapshot).unwrap();
+    let new_dir = cli.0.join("new");
     let task = |id, title: &str| Task::new(id, title, Priority::Low, None);
     for records in [
         vec![task(0, "zero")],
@@ -644,6 +648,13 @@ fn invalid_in_memory_records_cannot_replace_a_valid_file() {
         let error = input.save_to_path(&cli.db()).unwrap_err();
         assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
         assert_eq!(fs::read(cli.db()).unwrap(), before);
+
+        for path in [&snapshot, &new_dir.join("tasks.json")] {
+            let error = input.export_json_to_path(path).unwrap_err();
+            assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
+        }
+        assert_eq!(fs::read(&snapshot).unwrap(), previous);
+        assert!(!new_dir.exists());
     }
 }
 

@@ -366,6 +366,9 @@ impl TaskManager {
             .join("\n")
     }
 
+    /// Serialize in-memory values as JSON, including any unchecked records
+    /// supplied to [`Self::from_tasks`]. Use [`Self::export_json_to_path`] to
+    /// validate the records before replacing a snapshot.
     pub fn export_json(&self) -> String {
         let items = self
             .tasks
@@ -390,32 +393,43 @@ impl TaskManager {
         format!("{{\"tasks\":[{items}]}}")
     }
 
+    // Both file formats need the same valid titles and unique, positive IDs.
+    fn validated_ids(&self) -> io::Result<HashSet<u32>> {
+        let mut ids = HashSet::new();
+        for task in &self.tasks {
+            validate_record(task.id, &task.title, &mut ids, io::ErrorKind::InvalidInput)?;
+        }
+        Ok(ids)
+    }
+
+    /// Export a snapshot using the same record checks as [`Self::save_to_path`].
+    /// Invalid records return [`io::ErrorKind::InvalidInput`] before any file I/O.
     pub fn export_json_to_path(&self, path: &Path) -> io::Result<()> {
+        self.validated_ids()?;
         write_file(path, &self.export_json())
     }
 
     pub fn save_to_path(&self, path: &Path) -> io::Result<()> {
-        let mut ids = HashSet::new();
+        let ids = self.validated_ids()?;
         let mut rows = self
             .tasks
             .iter()
             .map(|task| {
-                validate_record(task.id, &task.title, &mut ids, io::ErrorKind::InvalidInput)?;
                 let due = task
                     .due_date
                     .as_ref()
                     .map(|date| date.as_str())
                     .unwrap_or("");
-                Ok(format!(
+                format!(
                     "{}\t{}\t{}\t{}\t{}",
                     task.id,
                     task.status.as_storage(),
                     task.priority.as_storage(),
                     due,
                     task.title
-                ))
+                )
             })
-            .collect::<io::Result<Vec<_>>>()?;
+            .collect::<Vec<_>>();
 
         // Keep ordinary task files unchanged. Only a deleted maximum needs
         // extra state, saved in the same atomic replacement as the rows.
