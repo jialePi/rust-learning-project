@@ -1,16 +1,4 @@
-fn add(a: i32, b: i32) -> i32 {
-    a + b
-}
-
-fn describe_score(score: i32) -> &'static str {
-    if score >= 90 {
-        "excellent"
-    } else if score >= 60 {
-        "pass"
-    } else {
-        "fail"
-    }
-}
+use rust_learning_project::fundamentals::{add, describe_score};
 
 fn example_counter(args: &[String]) -> Result<u32, &'static str> {
     let end = match args {

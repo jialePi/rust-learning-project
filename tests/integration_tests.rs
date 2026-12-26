@@ -31,6 +31,25 @@ fn fundamentals_work() {
 }
 
 #[test]
+fn addition_preserves_the_signed_limits_and_cancellation() {
+    assert_eq!(add(i32::MAX - 1, 1), i32::MAX);
+    assert_eq!(add(i32::MIN + 1, -1), i32::MIN);
+    assert_eq!(add(i32::MAX, i32::MIN), -1);
+}
+
+#[test]
+#[should_panic(expected = "sum exceeds i32")]
+fn addition_never_wraps_at_the_positive_limit() {
+    add(i32::MAX, 1);
+}
+
+#[test]
+#[should_panic(expected = "sum exceeds i32")]
+fn addition_never_wraps_at_the_negative_limit() {
+    add(i32::MIN, -1);
+}
+
+#[test]
 fn factorial_checks_the_u32_boundary_before_multiplying() {
     for (n, exact) in [(0, 1), (1, 1), (5, 120), (12, 479_001_600)] {
         assert_eq!(checked_factorial(n), Some(exact));

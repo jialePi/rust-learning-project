@@ -1,5 +1,11 @@
+/// Add two values whose sum fits in an `i32`.
+///
+/// # Panics
+///
+/// Panics on overflow in both debug and release builds. For arbitrary
+/// inputs use [`i32::checked_add`] and handle `None` at the call site.
 pub fn add(a: i32, b: i32) -> i32 {
-    a + b
+    a.checked_add(b).expect("sum exceeds i32")
 }
 
 pub fn describe_score(score: i32) -> &'static str {

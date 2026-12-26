@@ -174,6 +174,25 @@ This expression-oriented style becomes increasingly important later when you wri
 
 这种“表达式导向”的风格在后面会越来越重要，尤其当你写 `match`、闭包、迭代器链和基于代码块的初始化逻辑时。
 
+### What if the sum is too large? | 如果结果超出整数范围
+
+The short `a + b` examples above assume the sum fits in `i32`. With Cargo’s default profiles, overflow panics in debug builds and wraps in release builds. The [runnable example](../examples/01_basics.rs) uses the library’s `add`, which checks the sum in both profiles and panics on overflow.
+
+上面的 `a + b` 假定结果能用 `i32` 表示。在 Cargo 的默认配置下，溢出会让调试版触发 panic，发布版则会发生回绕。[可运行示例](../examples/01_basics.rs) 调用库里的 `add`，两种构建都会检查范围，溢出时触发 panic。
+
+For user input, use `checked_add` directly. A sum that fits is returned as `Some(sum)`. If it falls outside either limit, you receive `None` and can ask for a new value.
+
+处理用户输入时，可以直接用 `checked_add`。结果在范围内时会得到 `Some(sum)`，超出上限或下限时会得到 `None`，此时可以提示用户重新输入。
+
+```rust
+use rust_learning_project::fundamentals::add;
+
+assert_eq!(add(i32::MAX, -1), 2_147_483_646);
+assert_eq!(i32::MAX.checked_add(-1), Some(2_147_483_646));
+assert_eq!(i32::MAX.checked_add(1), None);
+assert_eq!(i32::MIN.checked_add(-1), None);
+```
+
 ## Control Flow | 控制流
 
 ### `if`
