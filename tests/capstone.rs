@@ -359,6 +359,44 @@ fn a_missing_database_cannot_erase_an_existing_snapshot() {
 }
 
 #[test]
+fn a_truncated_database_cannot_erase_an_existing_snapshot() {
+    let cli = Sandbox::new("truncated_database");
+    cli.run(&["add", "keep"], true);
+    cli.run(&["export-json"], true);
+    cli.run(&["export-json", "backup.json"], true);
+    let snapshot = cli.0.join("data/tasks.json");
+    let backup = cli.0.join("backup.json");
+    let previous = fs::read(&snapshot).unwrap();
+
+    for blank in ["", "   ", "\r\n \r\n", "\u{3000}\n"] {
+        fs::write(cli.db(), blank).unwrap();
+        assert_eq!(cli.run(&["list"], true), "No tasks found\n");
+        for args in [
+            &["export-json"][..],
+            &["export-json", "backup.json"],
+            &["export-json", "new/../backup.json"],
+        ] {
+            assert!(cli.run(args, false).contains("no task history"));
+            assert_eq!(fs::read(&snapshot).unwrap(), previous);
+            assert_eq!(fs::read(&backup).unwrap(), previous);
+            assert_eq!(fs::read_to_string(cli.db()).unwrap(), blank);
+            assert!(!cli.0.join("data/tasks.db.lock").exists());
+        }
+    }
+    // Old empty files are readable. A fresh path still accepts an empty snapshot.
+    cli.run(&["export-json", "new.json"], true);
+    assert_eq!(
+        fs::read_to_string(cli.0.join("new.json")).unwrap(),
+        r#"{"tasks":[]}"#
+    );
+    // Removing the final task explicitly leaves its ID in the database.
+    cli.run(&["add", "replacement"], true);
+    cli.run(&["remove", "1"], true);
+    cli.run(&["export-json"], true);
+    assert_eq!(fs::read_to_string(snapshot).unwrap(), r#"{"tasks":[]}"#);
+}
+
+#[test]
 fn a_database_directory_cannot_replace_a_previous_export() {
     let cli = Sandbox::new("directory_db");
     fs::create_dir_all(cli.db()).unwrap();

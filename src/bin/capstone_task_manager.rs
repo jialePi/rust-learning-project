@@ -155,7 +155,8 @@ fn run() -> Result<Reply, String> {
                 .first()
                 .map(PathBuf::from)
                 .unwrap_or_else(default_export_path);
-            prepare_export_path(&export_path, &path).map_err(|error| error.to_string())?;
+            prepare_export_path(&export_path, &path, &manager)
+                .map_err(|error| error.to_string())?;
             manager
                 .export_json_to_path(&export_path)
                 .map_err(|error| format!("failed to export JSON: {error}"))?;
@@ -179,7 +180,7 @@ fn run() -> Result<Reply, String> {
     }
 }
 
-fn prepare_export_path(output: &Path, database: &Path) -> io::Result<()> {
+fn prepare_export_path(output: &Path, database: &Path, manager: &TaskManager) -> io::Result<()> {
     let conflict = io::Error::new(
         io::ErrorKind::InvalidInput,
         "export would overwrite the task database",
@@ -215,12 +216,18 @@ fn prepare_export_path(output: &Path, database: &Path) -> io::Result<()> {
                 "export would overwrite the write lock",
             ));
         }
-        // The empty list used for a fresh start might replace the only backup.
-        if !database_exists {
+        // An old blank file and a truncated database look alike. An explicit
+        // removal of the last task leaves its ID and can still update a backup.
+        if !database_exists || !manager.has_task_history() {
+            let reason = if database_exists {
+                "has no task history"
+            } else {
+                "is missing"
+            };
             return Err(io::Error::new(
                 io::ErrorKind::AlreadyExists,
                 format!(
-                    "{} is missing. Restore it or choose a new export path to keep {} intact.",
+                    "{} {reason}. Restore it or choose a new export path to keep {} intact.",
                     database.display(),
                     output.display()
                 ),

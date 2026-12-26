@@ -223,6 +223,12 @@ impl TaskManager {
         &self.tasks
     }
 
+    /// A deleted last task still leaves an assigned ID. A new or blank
+    /// database has no such evidence that its empty list was intentional.
+    pub fn has_task_history(&self) -> bool {
+        self.last_id != 0
+    }
+
     pub fn add_task(&mut self, new_task: NewTask) -> Result<&Task, String> {
         let trimmed = new_task.title.trim();
         if trimmed.is_empty() {
