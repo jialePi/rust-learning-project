@@ -10,13 +10,13 @@ Async is primarily about structuring programs so they can make progress while wa
 
 - `async fn` produces a future
 - a future must be driven by an executor
-- `await` suspends until progress is available
+- `.await` continues immediately if the inner future returns `Ready`. It suspends the enclosing future when the inner future returns `Pending`.
 
 三条最核心的认识是：
 
 - `async fn` 会产生一个 future
 - future 需要由 executor 驱动
-- `await` 表示挂起等待，直到有可推进的结果
+- `.await` 会轮询内部 future。返回 `Ready` 就立即继续，返回 `Pending` 才会挂起外层 future。
 
 ## Async Is Not the Same as Threads | 异步不等于线程
 
@@ -79,14 +79,23 @@ You should understand that async is a coordination model for non-blocking progre
 ## Worked Example | 示例讲解
 
 ```rust
+use std::future::{Future, ready};
+use std::pin::pin;
+use std::task::{Context, Poll, Waker};
+
 async fn greet() -> String {
-    String::from("hello")
+    let message = ready("hello").await;
+    String::from(message)
 }
+
+let mut greeting = pin!(greet());
+let mut cx = Context::from_waker(Waker::noop());
+assert_eq!(greeting.as_mut().poll(&mut cx), Poll::Ready(String::from("hello")));
 ```
 
-Even this tiny function does not immediately produce a `String`; it produces a future that can later yield a `String`.
+Calling `greet()` creates a future. On the first poll, `ready("hello")` already has a value, so the same poll also returns the final `String`.
 
-即使这么小的函数，也不会立刻产出 `String`；它产出的是一个 future，而这个 future 在之后某个时刻才会给出 `String`。
+调用 `greet()` 时只创建 future。第一次轮询时，`ready("hello")` 已经有值，整个函数在这次轮询中就能返回最终的 `String`。
 
 ## Common Compiler Errors | 常见编译器报错
 
@@ -107,3 +116,27 @@ In multi-threaded runtimes, some tasks must be safely movable across threads. Ca
 Run `cargo run --example 08_async_intro`. The [example](../examples/08_async_intro.rs) polls each future once. The greeting returns `Ready` immediately. The second future returns `Pending` and is dropped. The demonstration uses `Waker::noop()`, so it cannot schedule another poll. A real executor keeps pending work alive and arranges to poll again when woken.
 
 运行 `cargo run --example 08_async_intro`。[示例](../examples/08_async_intro.rs) 对每个 future 只轮询一次。问候函数立即返回 `Ready`，第二个 future 返回 `Pending` 后被丢弃。演示用的 `Waker::noop()` 不会重新调度任务。实际执行器会保留未就绪的任务，收到唤醒后再轮询。
+
+## Follow a wake · 跟踪一次唤醒
+
+Which two futures will return `Pending` on their first poll? Predict which one will ask to be polled again, then run the experiment.
+
+哪两个 future 在第一次轮询时会返回 `Pending`？先猜哪一个会请求再次轮询，再运行实验。
+
+```sh
+cargo run --example 08_async_intro -- --wake
+```
+
+| Future | First poll · 首次轮询 | Wake requested · 请求唤醒 | Second poll · 再次轮询 |
+|---|---|---|---|
+| `greet` | `Ready` | `false` | `None` |
+| `greet_after_yield` | `Pending` | `true` | `Some(Ready(...))` |
+| `pending` | `Pending` | `false` | `None` |
+
+The middle future sets `yielded` and calls `wake_by_ref()` before returning `Pending`. The waker records a flag. The observer checks it and polls the **same pinned future** again. Its saved `yielded` flag lets it continue to `greet().await`. Recreating the future would start it over.
+
+中间的 future 设置 `yielded`，调用 `wake_by_ref()` 后返回 `Pending`。唤醒器记下请求，观察程序检查标记，再次轮询**同一个已固定的 future**。它保留了 `yielded` 的值，所以可以继续执行 `greet().await`。如果重新创建 future，执行会从头开始。
+
+Here `None` means the observer skipped the second poll. It checks only for a wake during the first poll and stops after at most two polls. A real executor also handles later notifications. A wake can lead to another `Pending`.
+
+`None` 表示没有执行第二次轮询。示例只检查首次轮询期间的唤醒请求，最多轮询两次。真正的执行器还要处理稍后才到达的通知。即使收到唤醒，下一次轮询也可能再次返回 `Pending`。

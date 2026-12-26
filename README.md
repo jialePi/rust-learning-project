@@ -137,6 +137,7 @@ cargo run --example 05_generics_traits
 cargo run --example 06_collections_iterators
 cargo run --example 07_concurrency
 cargo run --example 08_async_intro
+cargo run --example 08_async_intro -- --wake
 ```
 
 ### Run tests | 运行测试

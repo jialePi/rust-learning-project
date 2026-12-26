@@ -145,7 +145,7 @@ pub fn all_lessons() -> Vec<Lesson> {
             title: "异步 async/await 基础",
             level: "高级",
             goal: "理解 Future 与 async 语法。",
-            practice: "观察一次轮询，解释 Ready 和 Pending 的差别。",
+            practice: "对比三种 Future，解释哪一个会收到唤醒并再次轮询。",
         },
         Lesson {
             id: "15",
@@ -241,7 +241,7 @@ pub fn write_lesson(id: &str, mut out: impl Write) -> io::Result<()> {
         "10" => "cargo run --example 06_collections_iterators",
         "11" => "cargo test --all-targets",
         "13" => "cargo run --example 07_concurrency",
-        "14" => "cargo run --example 08_async_intro",
+        "14" => "cargo run --example 08_async_intro -- --wake",
         "16" => "cargo run --bin capstone_task_manager -- help",
         _ => "cargo check --all-targets",
     };

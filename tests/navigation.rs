@@ -123,6 +123,13 @@ fn a_reader_can_stop_early_on_every_navigation_page() {
 }
 
 #[test]
+fn async_chapter_offers_the_wake_experiment() {
+    let command = "cargo run --example 08_async_intro -- --wake";
+    assert!(navigate(&["show", "14"]).contains(command));
+    assert!(include_str!("../docs/14-async.md").contains(command));
+}
+
+#[test]
 fn chapter_commands_point_to_real_examples_and_challenge_targets() {
     let manifest = include_str!("../exercises/Cargo.toml");
     let guide = include_str!("../exercises/README.md");
