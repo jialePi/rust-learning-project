@@ -1,3 +1,4 @@
+use crate::TerminalText;
 use std::io::{self, Write};
 
 pub struct Lesson {
@@ -209,7 +210,7 @@ pub fn write_lesson(id: &str, mut out: impl Write) -> io::Result<()> {
         .ok_or_else(|| {
             io::Error::new(
                 io::ErrorKind::InvalidInput,
-                format!("Unknown chapter · 未找到章节 {id} (00–18)"),
+                format!("Unknown chapter · 未找到章节 {} (00–18)", TerminalText(id)),
             )
         })?;
 

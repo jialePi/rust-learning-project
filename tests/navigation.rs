@@ -69,6 +69,22 @@ fn chapter_commands_match_the_daily_practice_instructions() {
 }
 
 #[test]
+fn invalid_chapter_ids_stay_on_one_diagnostic_line() {
+    let output = Command::new(env!("CARGO_BIN_EXE_rust_learning_project"))
+        .args(["show", "错\n\t\u{1b}[0m\u{2028}章"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty());
+    let message = String::from_utf8(output.stderr).unwrap();
+    assert_eq!(message.lines().count(), 1);
+    assert!(
+        message.contains(r"错\n\t\u{1b}[0m\u{2028}章"),
+        "{message:?}"
+    );
+}
+
+#[test]
 fn invalid_requests_return_an_actionable_error() {
     for args in [
         &["show"][..],

@@ -1,4 +1,4 @@
-use rust_learning_project::{cli_args, intermediate::half_of_even};
+use rust_learning_project::{TerminalText, cli_args, intermediate::half_of_even};
 
 fn report(mut samples: Vec<String>) -> Vec<String> {
     if samples.is_empty() {
@@ -9,8 +9,8 @@ fn report(mut samples: Vec<String>) -> Vec<String> {
     for sample in samples {
         // Handle each error here so the next sample still gets a turn.
         let line = match half_of_even(&sample) {
-            Ok(value) => format!("{sample} -> {value}"),
-            Err(error) => format!("error: {error}"),
+            Ok(value) => format!("{} -> {value}", TerminalText(&sample)),
+            Err(error) => format!("error: {}", TerminalText(&error)),
         };
         lines.push(line);
     }
@@ -35,6 +35,13 @@ mod tests {
         assert_eq!(lines[0], "18 -> 9");
         assert!(lines[1].contains("7 不是偶数"));
         assert!(lines[2].contains("无法解析 'abc'"));
+    }
+
+    #[test]
+    fn each_sample_gets_one_line_even_with_pasted_control_characters() {
+        let lines = report(vec!["\t18\n".into(), "错\r\u{1b}误".into()]);
+        assert_eq!(lines[0], r"\t18\n -> 9");
+        assert!(lines[1].contains(r"无法解析 '错\r\u{1b}误'"));
     }
 
     #[test]

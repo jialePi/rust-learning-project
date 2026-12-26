@@ -3,6 +3,8 @@ pub mod fundamentals;
 pub mod intermediate;
 pub mod lessons;
 
+use std::fmt::{self, Write as _};
+
 /// Read the UTF-8 arguments expected by both teaching CLIs without panicking on OS strings.
 pub fn cli_args() -> Result<Vec<String>, String> {
     std::env::args_os()
@@ -12,6 +14,29 @@ pub fn cli_args() -> Result<Vec<String>, String> {
                 .map_err(|_| String::from("Arguments must be valid UTF-8 · 参数需使用 UTF-8 编码"))
         })
         .collect()
+}
+
+/// Display one user-supplied field without emitting control characters.
+/// Borrow the original text so parsing, measurements and storage still use it.
+///
+/// ```
+/// use rust_learning_project::TerminalText;
+/// let title = "学习\u{8}Rust";
+/// assert_eq!(TerminalText(title).to_string(), r"学习\u{8}Rust");
+/// ```
+pub struct TerminalText<'a>(pub &'a str);
+
+impl fmt::Display for TerminalText<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        for ch in self.0.chars() {
+            if ch.is_control() || matches!(ch, '\u{2028}' | '\u{2029}') {
+                write!(f, "{}", ch.escape_default())?;
+            } else {
+                f.write_char(ch)?;
+            }
+        }
+        Ok(())
+    }
 }
 
 // Compile the bilingual chapters as doctests without embedding them in normal builds.

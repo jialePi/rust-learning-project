@@ -1,4 +1,4 @@
-use rust_learning_project::fundamentals::first_word;
+use rust_learning_project::{TerminalText, fundamentals::first_word};
 
 fn lengths(text: &str) -> (usize, usize) {
     (text.len(), text.chars().count())
@@ -18,18 +18,21 @@ fn main() -> Result<(), String> {
     } else {
         let text = args.join(" ");
         let (bytes, scalars) = lengths(&text);
-        println!("'{text}' UTF-8 bytes = {bytes}, Unicode scalar values = {scalars}");
+        println!(
+            "'{}' UTF-8 bytes = {bytes}, Unicode scalar values = {scalars}",
+            TerminalText(&text)
+        );
         text
     };
 
     append_rust(&mut message);
-    println!("message = {message}");
+    println!("message = {}", TerminalText(&message));
 
     let word = first_word(&message);
-    println!("first word = {word}");
+    println!("first word = {}", TerminalText(word));
 
     let moved = message;
-    println!("ownership moved to 'moved': {moved}");
+    println!("ownership moved to 'moved': {}", TerminalText(&moved));
     Ok(())
 }
 

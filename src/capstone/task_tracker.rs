@@ -6,28 +6,8 @@ use std::path::{Path, PathBuf};
 
 const LAST_ID_PREFIX: &str = "#last-id\t";
 
-/// Display one user-supplied field without emitting control characters.
-/// The original text remains available for search and storage.
-///
-/// ```
-/// use rust_learning_project::capstone::task_tracker::TerminalText;
-/// let title = "学习\u{8}Rust";
-/// assert_eq!(TerminalText(title).to_string(), r"学习\u{8}Rust");
-/// ```
-pub struct TerminalText<'a>(pub &'a str);
-
-impl Display for TerminalText<'_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        for ch in self.0.chars() {
-            if ch.is_control() || matches!(ch, '\u{2028}' | '\u{2029}') {
-                write!(f, "{}", ch.escape_default())?;
-            } else {
-                f.write_char(ch)?;
-            }
-        }
-        Ok(())
-    }
-}
+// Keep the original import path available to task manager clients.
+pub use crate::TerminalText;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TaskStatus {
