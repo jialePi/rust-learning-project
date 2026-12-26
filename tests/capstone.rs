@@ -212,6 +212,9 @@ fn invalid_commands_leave_database_untouched() {
         &["add", "  "],
         &["add", "broken\nline"],
         &["add", "a\tb"],
+        &["add", "\tleading tab"],
+        &["add", "trailing newline\n"],
+        &["add", "  \rtitle  "],
         &["add", "x", "--priority", "urgent"],
         &["add", "x", "--due", "2026-02-30"],
         &["add", "x", "--due"],
@@ -256,6 +259,28 @@ fn exporting_cannot_replace_the_database() {
     cli.run(&["export-json", "copy.json"], true);
     assert_eq!(fs::read(cli.db()).unwrap(), before);
     assert!(cli.run(&["list"], true).contains("keep"));
+}
+
+#[test]
+fn blank_lines_are_not_rows_with_empty_fields() {
+    let cli = Sandbox::new("empty_fields");
+    assert!(cli.run(&["add", "  keep  "], true).contains("#1: keep\n"));
+    cli.run(&["export-json"], true);
+    let snapshot = cli.0.join("data/tasks.json");
+    let previous = fs::read(&snapshot).unwrap();
+    let row = fs::read_to_string(cli.db()).unwrap();
+
+    // Unformatted blank lines are harmless, including in older CRLF files.
+    fs::write(cli.db(), format!("\r\n  \r\n{row}\r\n")).unwrap();
+    assert!(cli.run(&["list"], true).contains("keep"));
+    for damaged in ["\t\t\t\t".to_string(), format!("{row}\r\n \t\t\t\t \r\n")] {
+        fs::write(cli.db(), &damaged).unwrap();
+        for args in [&["export-json"][..], &["add", "new"]] {
+            assert!(cli.run(args, false).contains("failed to load"));
+            assert_eq!(fs::read_to_string(cli.db()).unwrap(), damaged);
+            assert_eq!(fs::read(&snapshot).unwrap(), previous);
+        }
+    }
 }
 
 #[test]

@@ -229,7 +229,7 @@ impl TaskManager {
             return Err(String::from("task title cannot be empty"));
         }
 
-        if trimmed.contains(['\t', '\n', '\r']) {
+        if new_task.title.contains(['\t', '\n', '\r']) {
             return Err(String::from(
                 "task title cannot contain tabs or line breaks",
             ));
@@ -408,7 +408,8 @@ impl TaskManager {
 
         let mut lines = content
             .lines()
-            .filter(|line| !line.trim().is_empty())
+            // Even a row of empty fields has tab separators and must be validated.
+            .filter(|line| !line.trim().is_empty() || line.contains('\t'))
             .peekable();
         let mut saved_last_id = None;
         if let Some(raw) = lines

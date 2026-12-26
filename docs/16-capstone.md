@@ -140,13 +140,13 @@ After `done 1`, look for `Completed: 1` and `High priority pending: 0`. After `r
 
 ### Data and errors · 数据与错误处理
 
-- Task rows in `data/tasks.db` use tabs between fields. Keep titles on one line without tabs. Use `add -- "--example"` for a title starting with `--`.
+- Task rows in `data/tasks.db` use tabs between fields. A line containing only tabs is a malformed row. Titles may contain spaces, but no tabs or line breaks, even at the ends. Use `add -- "--example"` for a title starting with `--`.
 - A missing database starts an empty list. An existing database must be a regular file. The CLI can read a link to a regular file, but refuses to save through the link. Devices, named pipes and broken links cause a load error before export.
 - Use a valid calendar date from year 0001 through 9999 in `YYYY-MM-DD` format. Try `2026-02-29` and check the exit status with `echo $?`.
 - `export-json` defaults to `data/tasks.json` and can replace an existing regular file, even after you remove the last task. If the database is missing, the CLI only exports the empty list to a new file to preserve previous backups. It never exports over its database or write lock.
 - On failure, read the message on standard error. If the database has an invalid record, back up the file before editing it. Run `cargo test --test capstone` from the repository root to check these cases in temporary directories.
 
-- `data/tasks.db` 中的任务记录用制表符分隔各字段。标题请写成一行且不含制表符。以 `--` 开头的标题可用 `add -- "--example"`。
+- `data/tasks.db` 中的任务记录用制表符分隔各字段。只有制表符的行属于无效记录。标题可以包含空格，不能包含制表符或换行符，首尾也一样。以 `--` 开头的标题可用 `add -- "--example"`。
 - 数据库不存在时从空列表开始。已有数据库须为普通文件。程序能读取指向普通文件的符号链接，但拒绝通过该链接保存。遇到设备文件、命名管道或失效链接时，加载会报错，导出不会覆盖旧备份。
 - 日期格式为 `YYYY-MM-DD`，使用 0001 至 9999 年间真实存在的日期。试着输入 `2026-02-29`，再用 `echo $?` 查看退出状态。
 - `export-json` 默认写入 `data/tasks.json`，可覆盖已有普通文件，即使用 `remove` 删除了最后一项也能更新快照。数据库缺失时，只能向新文件导出空列表，已有备份会保留。程序会阻止导出到任务数据库或写锁文件。
