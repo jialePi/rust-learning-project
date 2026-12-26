@@ -189,6 +189,10 @@ cargo test --test capstone concurrent_adds
 
 ### Saving and printing · 保存与输出
 
+Text pasted into a title can include a backspace or an escape character. The `TerminalText` wrapper implements `Display` to show these as visible sequences such as `\u{8}` and `\u{1b}`. Searching still uses the original title. JSON has its own escaping rules.
+
+粘贴的标题可能包含退格或转义字符。`TerminalText` 包装类型实现了 `Display`，在终端中将它们显示为 `\u{8}` 和 `\u{1b}`。搜索时仍使用原始标题，导出时按 JSON 的规则转义。
+
 When saving a database or exporting JSON, the program writes and syncs a temporary file in the destination directory before renaming it. A short independent name lets you use long backup names. If a temporary name is taken, the program tries another without deleting the existing file. If all 64 candidates are unavailable, the previous snapshot stays in place.
 
 保存数据库或导出 JSON 时，程序先在目标目录中写入临时文件并同步，再重命名。临时文件使用独立的短名称，长备份名也能使用。遇到同名文件会换一个名称重试，保留原文件。若 64 个候选名称都不可用，原快照保持不变。

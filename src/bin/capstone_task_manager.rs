@@ -1,4 +1,6 @@
-use rust_learning_project::capstone::task_tracker::{DueDate, NewTask, Priority, TaskManager};
+use rust_learning_project::capstone::task_tracker::{
+    DueDate, NewTask, Priority, TaskManager, TerminalText,
+};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -145,7 +147,8 @@ fn parse_command(name: &str, args: &[String]) -> Result<Command, String> {
         "stats" if args.is_empty() => Ok(Command::Stats),
         "list" | "stats" | "export-json" => Err(format!("too many arguments to {name}")),
         other => Err(format!(
-            "unknown command: {other}. Run with --help for usage."
+            "unknown command: {}. Run with --help for usage.",
+            TerminalText(other)
         )),
     }
 }
@@ -180,7 +183,7 @@ fn run() -> Result<Reply, String> {
     match command {
         Command::Add(input) => {
             let task = manager.add_task(input)?;
-            let message = format!("Added task #{}: {}", task.id, task.title);
+            let message = format!("Added task #{}: {}", task.id, TerminalText(&task.title));
             save(&manager)?;
             Ok(Reply::Saved(message))
         }
@@ -203,7 +206,7 @@ fn run() -> Result<Reply, String> {
                 .map_err(|error| format!("failed to export JSON: {error}"))?;
             Ok(Reply::Saved(format!(
                 "Exported JSON to {}",
-                export_path.display()
+                TerminalText(&export_path.to_string_lossy())
             )))
         }
         Command::List => Ok(Reply::Display(manager.render())),
@@ -266,7 +269,7 @@ fn prepare_export_path(output: &Path, database: &Path, manager: &TaskManager) ->
                 format!(
                     "{} {reason}. Restore it or choose a new export path to keep {} intact.",
                     database.display(),
-                    output.display()
+                    TerminalText(&output.to_string_lossy())
                 ),
             ));
         }
@@ -294,7 +297,9 @@ fn parse_add_command(args: &[String]) -> Result<NewTask, String> {
                 title_parts.extend(args);
                 break;
             }
-            option if option.starts_with("--") => return Err(format!("unknown option: {option}")),
+            option if option.starts_with("--") => {
+                return Err(format!("unknown option: {}", TerminalText(option)));
+            }
             word => title_parts.push(word),
         }
     }

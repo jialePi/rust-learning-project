@@ -163,6 +163,49 @@ fn json_escapes_control_characters_and_keeps_unicode() {
 }
 
 #[test]
+fn terminal_controls_are_printed_visibly_but_the_title_round_trips() {
+    let cli = Sandbox::new("terminal_text");
+    let title = "学习\u{8}\u{1b}[0m\u{7f}\u{85}\u{2028}\u{2029}🦀";
+    let shown = r"学习\u{8}\u{1b}[0m\u{7f}\u{85}\u{2028}\u{2029}🦀";
+    let added = cli.run(&["add", title], true);
+    assert_eq!(added, format!("Added task #1: {shown}\n"));
+    let listing = format!("#1 [TODO] (Medium) due:- {shown}\n");
+    assert_eq!(cli.run(&["list"], true), listing);
+    assert_eq!(cli.run(&["search", title], true), listing);
+    let tasks = TaskManager::load_from_path(&cli.db()).unwrap();
+    assert_eq!(tasks.tasks()[0].title, title);
+    cli.run(&["export-json"], true);
+    let snapshot = fs::read_to_string(cli.0.join("data/tasks.json")).unwrap();
+    assert!(snapshot.contains("学习\\u0008\\u001b[0m\u{7f}\u{85}\u{2028}\u{2029}🦀"));
+}
+
+#[test]
+fn echoed_arguments_cannot_insert_extra_lines_in_diagnostics() {
+    let cli = Sandbox::new("diagnostic_text");
+    for args in [&["typo\nline"][..], &["add", "--typo\nline"]] {
+        let error = cli.run(args, false);
+        assert_eq!(error.lines().count(), 1);
+        assert!(error.contains(r"typo\nline"));
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn export_escapes_the_displayed_path_only() {
+    let cli = Sandbox::new("path_text");
+    let path = "backup\nfile.json";
+    let actual = cli.run(&["export-json", path], true);
+    assert_eq!(actual, "Exported JSON to backup\\nfile.json\n");
+    assert_eq!(
+        fs::read_to_string(cli.0.join(path)).unwrap(),
+        r#"{"tasks":[]}"#
+    );
+    let error = cli.run(&["export-json", path], false);
+    assert_eq!(error.lines().count(), 1);
+    assert!(error.contains(r"backup\nfile.json"));
+}
+
+#[test]
 fn commands_persist_across_processes() {
     let cli = Sandbox::new("workflow");
     assert!(cli.run(&["list"], true).contains("No tasks"));
