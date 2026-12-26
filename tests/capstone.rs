@@ -203,6 +203,51 @@ fn commands_persist_across_processes() {
 }
 
 #[test]
+fn malformed_commands_do_not_create_a_data_directory() {
+    let cli = Sandbox::new("no_data");
+    for args in [
+        &["add"][..],
+        &["add", "\tbad"],
+        &["add", "name", "--priority", "urgent"],
+        &["add", "name", "--due", "2025-02-29"],
+        &["remove", "0"],
+        &["done", "1", "2"],
+        &["export-json", "a", "b"],
+        &["export-json", ""],
+    ] {
+        cli.run(args, false);
+        assert!(!cli.0.join("data").exists(), "{args:?}");
+    }
+}
+
+#[test]
+fn bad_arguments_are_not_masked_by_a_locked_or_unreadable_database() {
+    let cli = Sandbox::new("syntax_first");
+    fs::create_dir(cli.0.join("data")).unwrap();
+    let lock = cli.0.join("data/tasks.db.lock");
+    fs::write(&lock, "writer").unwrap();
+    fs::write(cli.db(), "invalid row").unwrap();
+    for (args, hint) in [
+        (&["add", "task", "--due", "2025-02-29"][..], "YYYY-MM-DD"),
+        (&["add", "--priority", "low"], "title"),
+        (&["add", "line\nbreak"], "title"),
+        (&["done", "0"], "positive integer"),
+        (&["remove"], "one task ID"),
+        (&["export-json", "a", "b"], "too many"),
+        (&["export-json", ""], "path"),
+        (&["list", "extra"], "too many"),
+        (&["stats", "extra"], "too many"),
+        (&["typo"], "unknown command"),
+    ] {
+        let message = cli.run(args, false);
+        assert!(message.contains(hint), "{args:?}: {message}");
+    }
+    assert_eq!(fs::read_to_string(lock).unwrap(), "writer");
+    assert_eq!(fs::read_to_string(cli.db()).unwrap(), "invalid row");
+    assert!(cli.run(&["list"], false).contains("failed to load"));
+}
+
+#[test]
 fn invalid_commands_leave_database_untouched() {
     let cli = Sandbox::new("invalid");
     cli.run(&["add", "keep"], true);

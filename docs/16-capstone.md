@@ -171,6 +171,10 @@ The current CLI reads older files using the largest ID still present. IDs delete
 
 ### Concurrent writers · 并发写入
 
+Try `add "notes" --due 2025-02-29`. The CLI reports an invalid date before opening the database or waiting for another writer. In contrast, `remove 99` is valid input. The CLI must acquire the lock and load the latest list to find out whether task 99 exists.
+
+试试 `add "notes" --due 2025-02-29`。程序会先提示日期无效，不用打开数据库或等待其他写入进程。再看 `remove 99`，它的参数合法，程序需要先取得写锁并读取最新列表，才能判断任务 99 是否存在。
+
 Two processes can both load the same task list. If each appends a task and replaces the file, the second save can silently discard the first addition. The CLI uses `File::create_new` to claim `data/tasks.db.lock` **before reading** for `add`, `done`, `remove` and `export-json`. Only one writer can claim the file. The `Drop` implementation releases it on success or error. Other writers wait for up to two seconds and then report a failure. Readers can still inspect the last saved snapshot.
 
 两个进程可能读到同一份任务列表。如果各自追加一项再覆盖文件，后保存的进程就会悄悄丢掉先保存的修改。CLI 执行 `add`、`done`、`remove` 和 `export-json` 时，先用 `File::create_new` 独占创建 `data/tasks.db.lock`，再读取数据库。成功或出错返回时，`Drop` 负责释放写锁。其他写入进程最多等待两秒，超时会明确报错。读取命令仍可查看上一次保存的内容。

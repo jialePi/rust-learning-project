@@ -182,6 +182,20 @@ impl NewTask {
         self.due_date = due_date;
         self
     }
+
+    /// Check input before opening a database. The manager also applies these
+    /// checks when adding the task because callers can change the public fields.
+    pub fn validate(&self) -> Result<(), String> {
+        if self.title.trim().is_empty() {
+            return Err(String::from("task title cannot be empty"));
+        }
+        if self.title.contains(['\t', '\n', '\r']) {
+            return Err(String::from(
+                "task title cannot contain tabs or line breaks",
+            ));
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -230,16 +244,8 @@ impl TaskManager {
     }
 
     pub fn add_task(&mut self, new_task: NewTask) -> Result<&Task, String> {
+        new_task.validate()?;
         let trimmed = new_task.title.trim();
-        if trimmed.is_empty() {
-            return Err(String::from("task title cannot be empty"));
-        }
-
-        if new_task.title.contains(['\t', '\n', '\r']) {
-            return Err(String::from(
-                "task title cannot contain tabs or line breaks",
-            ));
-        }
         let id = self
             .last_id
             .checked_add(1)

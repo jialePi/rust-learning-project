@@ -98,6 +98,58 @@ fn main() -> ExitCode {
     }
 }
 
+enum Command {
+    Add(NewTask),
+    List,
+    Search(String),
+    Done(u32),
+    Remove(u32),
+    Stats,
+    ExportJson(PathBuf),
+}
+
+fn parse_command(name: &str, args: &[String]) -> Result<Command, String> {
+    match name {
+        "add" => {
+            let task = parse_add_command(args)?;
+            task.validate()?;
+            Ok(Command::Add(task))
+        }
+        "search" => Ok(Command::Search(args.join(" "))),
+        "done" | "remove" => {
+            let [raw] = args else {
+                return Err(format!("{name} requires exactly one task ID"));
+            };
+            let id = raw
+                .parse::<u32>()
+                .ok()
+                .filter(|id| *id > 0)
+                .ok_or("task ID must be a positive integer")?;
+            Ok(if name == "done" {
+                Command::Done(id)
+            } else {
+                Command::Remove(id)
+            })
+        }
+        "export-json" if args.len() <= 1 => {
+            let output = args
+                .first()
+                .map(PathBuf::from)
+                .unwrap_or_else(default_export_path);
+            if output.as_os_str().is_empty() {
+                return Err("export path cannot be empty".into());
+            }
+            Ok(Command::ExportJson(output))
+        }
+        "list" if args.is_empty() => Ok(Command::List),
+        "stats" if args.is_empty() => Ok(Command::Stats),
+        "list" | "stats" | "export-json" => Err(format!("too many arguments to {name}")),
+        other => Err(format!(
+            "unknown command: {other}. Run with --help for usage."
+        )),
+    }
+}
+
 fn run() -> Result<Reply, String> {
     let args = rust_learning_project::cli_args()?;
     let Some((command, args)) = args.split_first() else {
@@ -107,12 +159,14 @@ fn run() -> Result<Reply, String> {
         return Ok(Reply::Display(HELP.into()));
     }
 
-    // Keep the guard alive from before loading through the final save, even on error.
-    let _lock = match command.as_str() {
-        "add" | "done" | "remove" | "export-json" => Some(
+    // Reject bad arguments before touching data. Keep the guard alive from
+    // before loading through the final save, even on error.
+    let command = parse_command(command, args)?;
+    let _lock = match &command {
+        Command::Add(_) | Command::Done(_) | Command::Remove(_) | Command::ExportJson(_) => Some(
             WriteLock::acquire().map_err(|error| format!("cannot lock task database: {error}"))?,
         ),
-        _ => None,
+        Command::List | Command::Stats | Command::Search(_) => None,
     };
     let path = Path::new(DATA_DIR).join(DATABASE);
     let mut manager = TaskManager::load_from_path(&path)
@@ -123,38 +177,25 @@ fn run() -> Result<Reply, String> {
             .map_err(|error| format!("failed to save {}: {error}", path.display()))
     };
 
-    match command.as_str() {
-        "add" => {
-            let task = manager.add_task(parse_add_command(args)?)?;
+    match command {
+        Command::Add(input) => {
+            let task = manager.add_task(input)?;
             let message = format!("Added task #{}: {}", task.id, task.title);
             save(&manager)?;
             Ok(Reply::Saved(message))
         }
-        "search" => Ok(Reply::Display(manager.render_search(&args.join(" ")))),
-        "done" | "remove" => {
-            let [raw] = args else {
-                return Err(format!("{command} requires exactly one task ID"));
-            };
-            let id = raw
-                .parse::<u32>()
-                .ok()
-                .filter(|id| *id > 0)
-                .ok_or("task ID must be a positive integer")?;
-            let message = if command == "done" {
-                manager.complete_task(id)?;
-                "Task marked as done"
-            } else {
-                manager.remove_task(id)?;
-                "Task removed"
-            };
+        Command::Search(keyword) => Ok(Reply::Display(manager.render_search(&keyword))),
+        Command::Done(id) => {
+            manager.complete_task(id)?;
             save(&manager)?;
-            Ok(Reply::Saved(message.into()))
+            Ok(Reply::Saved("Task marked as done".into()))
         }
-        "export-json" if args.len() <= 1 => {
-            let export_path = args
-                .first()
-                .map(PathBuf::from)
-                .unwrap_or_else(default_export_path);
+        Command::Remove(id) => {
+            manager.remove_task(id)?;
+            save(&manager)?;
+            Ok(Reply::Saved("Task removed".into()))
+        }
+        Command::ExportJson(export_path) => {
             prepare_export_path(&export_path, &path, &manager)
                 .map_err(|error| error.to_string())?;
             manager
@@ -165,18 +206,14 @@ fn run() -> Result<Reply, String> {
                 export_path.display()
             )))
         }
-        "list" if args.is_empty() => Ok(Reply::Display(manager.render())),
-        "stats" if args.is_empty() => {
+        Command::List => Ok(Reply::Display(manager.render())),
+        Command::Stats => {
             let stats = manager.stats();
             Ok(Reply::Display(format!(
                 "Total tasks: {}\nCompleted: {}\nPending: {}\nHigh priority pending: {}",
                 stats.total, stats.completed, stats.pending, stats.high_priority_pending
             )))
         }
-        "list" | "stats" | "export-json" => Err(format!("too many arguments to {command}")),
-        other => Err(format!(
-            "unknown command: {other}. Run with --help for usage."
-        )),
     }
 }
 
