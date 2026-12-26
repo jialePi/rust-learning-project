@@ -1,3 +1,5 @@
+use std::io::{self, Write};
+
 pub struct Lesson {
     pub id: &'static str,
     pub title: &'static str,
@@ -184,32 +186,49 @@ pub fn all_lessons() -> Vec<Lesson> {
     ]
 }
 
-pub fn print_list() {
-    println!("Chapters · 章节列表");
-    println!("========");
+/// Write the chapter index, propagating any error from the destination.
+pub fn write_list(mut out: impl Write) -> io::Result<()> {
+    writeln!(out, "Chapters · 章节列表")?;
+    writeln!(out, "========")?;
     for lesson in all_lessons() {
-        println!(
+        writeln!(
+            out,
             "{} | {} | {} · {} | {}",
             lesson.id, lesson.level, lesson.title_en, lesson.title, lesson.goal
-        );
+        )?;
     }
+    Ok(())
 }
 
-pub fn print_lesson(id: &str) -> Result<(), String> {
+/// Write one chapter summary. An unknown ID returns `InvalidInput` before any output.
+pub fn write_lesson(id: &str, mut out: impl Write) -> io::Result<()> {
     let number = format!("{id:0>2}");
     let lesson = all_lessons()
         .into_iter()
         .find(|lesson| !id.is_empty() && lesson.id == number)
-        .ok_or_else(|| format!("Unknown chapter · 未找到章节 {id} (00–18)"))?;
+        .ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                format!("Unknown chapter · 未找到章节 {id} (00–18)"),
+            )
+        })?;
 
-    println!("{} | {} · {}", lesson.id, lesson.title_en, lesson.title);
-    println!("Level · 级别  {}", lesson.level);
-    println!("Goal · 目标  {}", lesson.goal);
-    println!("Practice · 练习  {}", lesson.practice);
-    println!("Read · 文档  {}", lesson.document);
+    writeln!(
+        out,
+        "{} | {} · {}",
+        lesson.id, lesson.title_en, lesson.title
+    )?;
+    writeln!(out, "Level · 级别  {}", lesson.level)?;
+    writeln!(out, "Goal · 目标  {}", lesson.goal)?;
+    writeln!(out, "Practice · 练习  {}", lesson.practice)?;
+    writeln!(out, "Read · 文档  {}", lesson.document)?;
     if ("01"..="16").contains(&lesson.id) {
-        println!("Try · 动手  docs/exercises/{}-exercises.md", lesson.id);
-        println!("Review · 对照  docs/solutions/{}-solutions.md", lesson.id);
+        writeln!(out, "Try · 动手  docs/exercises/{}-exercises.md", lesson.id)?;
+        writeln!(
+            out,
+            "Review · 对照  docs/solutions/{}-solutions.md",
+            lesson.id
+        )?;
     }
     let command = match lesson.id {
         "01" | "02" => "cargo run --example 01_basics",
@@ -225,9 +244,9 @@ pub fn print_lesson(id: &str) -> Result<(), String> {
         "16" => "cargo run --bin capstone_task_manager -- help",
         _ => "cargo check --all-targets",
     };
-    println!("Run · 运行  {command}");
+    writeln!(out, "Run · 运行  {command}")?;
     if lesson.id == "11" {
-        println!("Chapter examples · 章节示例  cargo test --doc");
+        writeln!(out, "Chapter examples · 章节示例  cargo test --doc")?;
     }
 
     let challenge = match lesson.id {
@@ -239,19 +258,22 @@ pub fn print_lesson(id: &str) -> Result<(), String> {
         _ => None,
     };
     if let Some(level) = challenge {
-        println!("Challenge · 闯关  exercises/README.md");
-        println!(
+        writeln!(out, "Challenge · 闯关  exercises/README.md")?;
+        writeln!(
+            out,
             "Check your code · 自测  cargo test --manifest-path exercises/Cargo.toml --test {level}"
-        );
+        )?;
     }
     Ok(())
 }
 
-pub fn print_roadmap() {
-    println!("Roadmap · 学习路线总览");
-    println!("============");
+/// Write all learning goals and exercises in chapter order.
+pub fn write_roadmap(mut out: impl Write) -> io::Result<()> {
+    writeln!(out, "Roadmap · 学习路线总览")?;
+    writeln!(out, "============")?;
     for lesson in all_lessons() {
-        println!(
+        writeln!(
+            out,
             "[{}] {} · {} ({})\n  {}\n  目标  {}\n  练习  {}",
             lesson.id,
             lesson.title_en,
@@ -260,6 +282,29 @@ pub fn print_roadmap() {
             lesson.document,
             lesson.goal,
             lesson.practice
-        );
+        )?;
     }
+    Ok(())
+}
+
+// Keep the original convenience functions for users of the library.
+// The CLI uses the fallible writer functions so it can set an exit status.
+fn report_write_error(result: io::Result<()>) {
+    if let Err(error) = result {
+        if error.kind() != io::ErrorKind::BrokenPipe {
+            let _ = writeln!(io::stderr(), "{error}");
+        }
+    }
+}
+
+pub fn print_list() {
+    report_write_error(write_list(io::stdout().lock()));
+}
+
+pub fn print_lesson(id: &str) -> Result<(), String> {
+    write_lesson(id, io::stdout().lock()).map_err(|error| error.to_string())
+}
+
+pub fn print_roadmap() {
+    report_write_error(write_roadmap(io::stdout().lock()));
 }

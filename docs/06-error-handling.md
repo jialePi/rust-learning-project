@@ -154,6 +154,30 @@ For input from a user, match on `checked_factorial(n)`. Its loop uses `checked_m
 
 处理用户输入时，可以用 `match` 分别处理 `checked_factorial(n)` 的两种结果。循环里的 `checked_mul` 配合 `?` 会在第一次溢出时返回 `None`。调用 `factorial(n)` 前要确保 `n <= 12`，否则程序会触发 panic。
 
+### Example 4 · Writing to a pipe · 向管道写入
+
+Run `cargo run --quiet -- list | head -n 3` in a POSIX shell. The reader may close the pipe after three lines. The [navigator](../src/main.rs) treats `BrokenPipe` as a normal stop. A full output device still produces a failure. An unknown chapter returns exit code 2.
+
+在 POSIX 终端运行 `cargo run --quiet -- list | head -n 3`。读取程序可能在读完三行后关闭管道。[导航程序](../src/main.rs)遇到 `BrokenPipe` 时正常结束，输出设备已满时则报告写入失败。输入不存在的章节编号会返回退出码 2。
+
+Try passing a fixed-size byte slice to the [chapter writer](../src/lessons.rs). With no space left, `writeln!` returns an error that `?` passes to the caller.
+
+试着给[章节输出函数](../src/lessons.rs)传入固定大小的字节切片。切片没有剩余空间时，`writeln!` 返回错误，`?` 将这个错误传给调用者。
+
+```rust
+use rust_learning_project::lessons::write_lesson;
+use std::io::ErrorKind;
+
+let mut full = [0_u8; 0];
+let error = write_lesson("03", &mut full[..]).unwrap_err();
+assert_eq!(error.kind(), ErrorKind::WriteZero);
+
+let mut page = Vec::new();
+let error = write_lesson("19", &mut page).unwrap_err();
+assert_eq!(error.kind(), ErrorKind::InvalidInput);
+assert!(page.is_empty());
+```
+
 ## Common Compiler Errors | 常见编译器报错
 
 ### `the ? operator can only be used in a function that returns Result or Option`

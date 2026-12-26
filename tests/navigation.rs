@@ -87,6 +87,39 @@ fn invalid_requests_return_an_actionable_error() {
     }
 }
 
+#[cfg(unix)]
+#[test]
+fn a_reader_can_stop_early_on_every_navigation_page() {
+    use std::os::fd::OwnedFd;
+    use std::os::unix::net::UnixStream;
+    use std::process::Stdio;
+
+    for args in [
+        &[][..],
+        &["list"],
+        &["show", "03"],
+        &["stage"],
+        &["--help"],
+        &["show", "19"],
+    ] {
+        let (writer, reader) = UnixStream::pair().unwrap();
+        drop(reader);
+        let output = Command::new(env!("CARGO_BIN_EXE_rust_learning_project"))
+            .args(args)
+            .stdout(Stdio::from(OwnedFd::from(writer)))
+            .output()
+            .unwrap();
+        let invalid = args == ["show", "19"];
+        assert_eq!(
+            output.status.code(),
+            Some(if invalid { 2 } else { 0 }),
+            "{args:?} {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!(output.stderr.is_empty(), !invalid);
+    }
+}
+
 #[test]
 fn chapter_commands_point_to_real_examples_and_challenge_targets() {
     let manifest = include_str!("../exercises/Cargo.toml");
