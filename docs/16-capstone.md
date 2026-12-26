@@ -112,25 +112,28 @@ By the end, you should feel that Rust is no longer a list of chapters. It has be
 
 ### 运行任务管理器
 
-Start in the repository root with a POSIX shell. The binary stores tasks under the current working directory, so this example uses an empty temporary directory. The first ID there is 1.
+Start in the repository root with a POSIX shell. The binary stores tasks under the current working directory, so this example uses an empty temporary directory. The first ID there is 1. The absolute manifest path lets Cargo find the project from that directory and run the current build even if you set `CARGO_TARGET_DIR`.
 
-在仓库根目录用兼容 POSIX 的终端执行。程序在当前目录下保存数据。下例进入空的临时目录，第一条任务的 ID 为 1，不会改动仓库中的示例数据。
+在仓库根目录用兼容 POSIX 的终端执行。程序在当前目录下保存数据。下例进入空的临时目录，第一条任务的 ID 为 1，不会改动仓库中的示例数据。通过 `Cargo.toml` 的绝对路径，Cargo 可以在临时目录中找到项目。即使你设置了 `CARGO_TARGET_DIR`，它也能运行最新构建的程序。
 
 ```sh
-cargo build --bin capstone_task_manager
-manager="$PWD/target/debug/capstone_task_manager"
 (
+  set -e
+  manifest="$PWD/Cargo.toml"
   work=$(mktemp -d) || exit 1
   cd "$work" || exit 1
-  "$manager" add "Learn Rust" --priority high --due 2028-02-29
-  "$manager" list
-  "$manager" search rust
-  "$manager" done 1
-  "$manager" stats
-  "$manager" export-json
+  run_task_manager() {
+    cargo run --quiet --manifest-path "$manifest" --bin capstone_task_manager -- "$@"
+  }
+  run_task_manager add "Learn Rust" --priority high --due 2028-02-29
+  run_task_manager list
+  run_task_manager search rust
+  run_task_manager done 1
+  run_task_manager stats
+  run_task_manager export-json
   cat data/tasks.json
-  "$manager" remove 1
-  "$manager" list
+  run_task_manager remove 1
+  run_task_manager list
 )
 ```
 
@@ -154,9 +157,9 @@ After `done 1`, look for `Completed: 1` and `High priority pending: 0`. After `r
 
 ### Task IDs after deletion · 删除任务后的编号
 
-Try inserting `"$manager" add "Review borrowing"` just before the final `)` in the walkthrough. It gets ID 2. Repeating `done 1` or `remove 1` now reports a missing task and leaves task 2 untouched.
+Try inserting `run_task_manager add "Review borrowing"` just before the final `)` in the walkthrough. It gets ID 2. Repeating `done 1` or `remove 1` now reports a missing task and leaves task 2 untouched.
 
-试着在上面示例最后一个 `)` 之前插入 `"$manager" add "Review borrowing"`。它会得到编号 2。此时重复执行 `done 1` 或 `remove 1` 会提示找不到原任务，编号 2 的任务保持不变。
+试着在上面示例最后一个 `)` 之前插入 `run_task_manager add "Review borrowing"`。它会得到编号 2。此时重复执行 `done 1` 或 `remove 1` 会提示找不到原任务，编号 2 的任务保持不变。
 
 When the highest assigned ID has been deleted, the first line of `tasks.db` stores `#last-id`, a tab and that number. The next addition puts the new highest ID in a task row, so the extra line disappears. JSON exports contain only tasks.
 
