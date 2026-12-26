@@ -1,0 +1,32 @@
+name: "Suggest a change"
+description: "Describe a use case and a way to test it."
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: "Use synthetic tasks only. Omit actual task history, personal paths and credentials."
+  - type: input
+    id: area
+    attributes:
+      label: "Chapter, example or CLI command"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Use case"
+      description: "What should a learner be able to do? Include a small example or test."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "How could we verify it?"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "Commit, tag or version"
+    validations:
+      required: false

@@ -2,7 +2,7 @@
 
 [![Rust checks](https://github.com/jialePi/rust-learning-project/actions/workflows/rust.yml/badge.svg?branch=main)](https://github.com/jialePi/rust-learning-project/actions/workflows/rust.yml)
 
-[30-day plan · 30 天计划](docs/30-day-plan.md) · [Chapters · 章节](#chapters) · [Challenges · 闯关](exercises/README.md) · [Task manager · 任务管理器](docs/16-capstone.md#try-the-task-manager) · [Changes · 更新记录](CHANGELOG.md)
+[30-day plan · 30 天计划](docs/30-day-plan.md) · [Chapters · 章节](#chapters) · [Challenges · 闯关](exercises/README.md) · [Task manager · 任务管理器](docs/16-capstone.md#try-the-task-manager) · [Changes · 更新记录](CHANGELOG.md) · [Contribute · 参与](CONTRIBUTING.md)
 
 Learn Rust in English and Chinese. Follow one topic from a short chapter through a runnable example, then test your own solution. The final project is a file-backed task manager.
 
