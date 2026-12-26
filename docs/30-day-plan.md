@@ -41,7 +41,7 @@ Run `cargo run -- show 03` with the chapter number for that day. Open the printe
 | 11 | 07 | Run `05_generics_traits` and implement the same trait for a second type. 为第二种类型实现相同的 trait。 |
 | 12 | 07 | Try `largest` on an empty slice. Explain its return type. 用空切片调用 `largest` 并解释返回类型。 |
 | 13 | 08 | Sketch the lifetimes of both inputs to `longest`. 画出 `longest` 两个输入的有效范围。 |
-| 14 | 08 | Write a failing borrow example and fix it by moving the use site. 写一段借用出错的代码，调整使用位置修复。 |
+| 14 | 08 | Run `cargo test --doc chapter_08`. Move the last use of a borrowed value to fix E0597. 运行测试，调整借用值最后一次使用的位置，修复 E0597。 |
 | 15 | 09 | Run `06_collections_iterators`. Predict two word counts before checking. 预测两个词的出现次数再验证。 |
 | 16 | 09 | Run `cargo run --example 06_collections_iterators -- Rust rust`. Which line matches level 04’s `count_words`? Explain why `intermediate::word_frequency` has one key. 找出与第 4 关规则一致的一行，解释库函数为何只得到一个键。 |
 | 17 | 10 | Rewrite the even-square pipeline as a loop. Compare output order. 用循环重写偶数平方计算，比较输出顺序。 |
@@ -49,7 +49,7 @@ Run `cargo run -- show 03` with the chapter number for that day. Open the printe
 | 19 | 11 | Run `cargo test --test integration_tests`. Add a boundary assertion. 运行集成测试，添加一个边界断言。 |
 | 20 | 11 | Run `cargo fmt --check` and `cargo clippy --all-targets`. Explain one suggestion. 运行格式和静态检查，解释一条建议。 |
 | 21 | 11 | Recheck levels 01–04. Record a failure you can now diagnose. 复测前四关，记录一个现在能定位的故障。 |
-| 22 | 12 | Put a value in `Box` and explain who drops it. 用 `Box` 存储值，说明由谁释放。 |
+| 22 | 12 | Put a value in `Box` and explain who drops it. Run `cargo test --doc chapter_12` and compare compile-time and runtime checks. 用 `Box` 存储值，说明由谁释放。运行测试，对比编译时与运行时检查。 |
 | 23 | 13 | Run `07_concurrency` twice. Compare message order and final count. 运行两次，对比消息顺序与最终计数。 |
 | 24 | 14 | Run `08_async_intro` and explain `Ready` and `Pending`. 观察并解释两种轮询结果。 |
 | 25 | 15 | Inspect both Cargo manifests. Explain the separate exercise tests. 对比两份 Cargo 清单，解释练习测试为何独立。 |

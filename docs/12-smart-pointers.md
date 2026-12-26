@@ -46,9 +46,9 @@ Do not memorize smart pointers as a list. Learn them as answers to distinct pres
 
 ## `Rc<T>` and `Arc<T>` | `Rc<T>` 与 `Arc<T>`
 
-Both types solve shared ownership, but in different contexts. `Rc<T>` is for single-threaded sharing, while `Arc<T>` is for thread-safe sharing.
+`Rc<T>` uses a single-threaded reference count. `Arc<T>` counts references atomically. Sharing an `Arc<T>` across threads also requires `T` to implement both `Send` and `Sync`.
 
-这两个类型都在解决“共享所有权”，但适用上下文不同。`Rc<T>` 用于单线程共享，`Arc<T>` 用于线程安全的共享。
+`Rc<T>` 使用单线程引用计数。`Arc<T>` 通过原子操作维护引用计数。跨线程共享 `Arc<T>` 时，内部的 `T` 还须同时实现 `Send` 和 `Sync`。
 
 Choosing between them is not only an API detail. It is a statement about your concurrency model.
 
@@ -109,19 +109,57 @@ This example shows that multiple owners can point to the same allocation, but on
 
 这个例子展示了：多个所有者可以指向同一份分配数据，但这个共享模型只适用于单线程场景。
 
-## Common Compiler Errors | 常见编译器报错
+## When does each check run? | 这些检查何时发生？
 
-### `Rc<T>` cannot be sent between threads safely
+Run `cargo test --doc chapter_12`. Predict which example fails to compile and which one encounters a borrow conflict at runtime.
 
-You used a single-threaded shared-ownership type in a multi-threaded context.
+运行 `cargo test --doc chapter_12`。先猜猜哪段代码会在编译时被拒绝，哪段会在运行时遇到借用冲突。
 
-你把只适用于单线程共享所有权的类型拿到了多线程环境中。
+### Transferring ownership across threads | 跨线程转移所有权
 
-### borrowing panics or runtime borrow violations with `RefCell<T>`
+The new thread needs a closure that implements `Send`. Capturing the `Rc` by value prevents this, so the compiler reports E0277.
 
-This is often a sign that you solved one boundary problem by introducing another layer of discipline that still needs care.
+新线程需要实现了 `Send` 的闭包。闭包按值捕获了 `Rc`，无法满足要求，编译器会报 E0277。
 
-这通常说明：你虽然绕开了一个边界问题，但又引入了一层仍需谨慎管理的运行时纪律。
+```compile_fail,E0277
+use std::rc::Rc;
+
+let text = Rc::new(String::from("shared"));
+let handle = std::thread::spawn(move || text.len());
+assert_eq!(handle.join().unwrap(), 6);
+```
+
+With `Arc<String>`, the child can read one handle while the parent keeps another.
+
+使用 `Arc<String>` 时，子线程可以读取字符串，主线程仍持有自己的引用。
+
+```rust
+use std::sync::Arc;
+
+let text = Arc::new(String::from("shared"));
+let reader = Arc::clone(&text);
+let handle = std::thread::spawn(move || reader.len());
+assert_eq!(handle.join().unwrap(), text.len());
+```
+
+### Checking a borrow at runtime | 运行时检查借用
+
+The next program compiles. While the read guard is alive, `borrow_mut()` would panic. Use `try_borrow_mut()` to handle the conflict as an error. When the guard leaves scope, a mutable borrow succeeds.
+
+下面的程序可以编译。只读借用仍有效时，调用 `borrow_mut()` 会触发 panic。用 `try_borrow_mut()` 可以接收并处理错误。离开内层作用域后，只读借用结束，可变借用就能成功。
+
+```rust
+use std::cell::RefCell;
+
+let count = RefCell::new(1);
+{
+    let reader = count.borrow();
+    assert!(count.try_borrow_mut().is_err());
+    assert_eq!(*reader, 1);
+}
+*count.try_borrow_mut().unwrap() += 1;
+assert_eq!(*count.borrow(), 2);
+```
 
 ## Common Mistakes | 常见错误
 

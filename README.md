@@ -150,9 +150,9 @@ In the examples, `writeln!(out, ...)?` prints a line and passes any write error 
 cargo test
 ```
 
-The default run includes the Rust examples embedded in the chapters. Run `cargo test --doc` to check just those examples. Chapter 02 deliberately returns the wrong type and chapter 03 moves a borrowed string too early. Those two tests pass when the compiler rejects the code. If you use `cargo test --all-targets`, run `cargo test --doc` separately.
+The default run includes the Rust examples embedded in the chapters. Run `cargo test --doc` to check just those examples. Chapters 02, 03, 08 and 12 include `compile_fail` examples that pass when the compiler rejects the code. If you use `cargo test --all-targets`, run `cargo test --doc` separately.
 
-默认测试会检查各章中的 Rust 示例。单独检查这些示例可运行 `cargo test --doc`。第 02 章故意写错了返回类型，第 03 章在借用结束前移动了字符串。编译器拒绝这两个示例时，对应的测试才会通过。若使用 `cargo test --all-targets`，还需单独运行 `cargo test --doc`。
+默认测试会检查各章中的 Rust 示例。单独检查这些示例可运行 `cargo test --doc`。第 02、03、08、12 章包含 `compile_fail` 示例，编译器拒绝相应代码时测试才会通过。若使用 `cargo test --all-targets`，还需单独运行 `cargo test --doc`。
 
 ### Get feedback on your code | 检查自己的练习
 

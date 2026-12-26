@@ -85,6 +85,40 @@ This does not make either input live longer. It only tells Rust that the returne
 
 这个标注不会让任何输入“活得更久”。它只是在告诉 Rust：返回的引用与输入之间共享同一个生命周期约束关系。
 
+### How long can we use the result? | 返回的引用能用多久？
+
+Run `cargo test --doc chapter_08` to check both versions below against the library. In the first, `outer` is longer, but the caller must allow for either input to be returned. The last use of `word` comes after `inner` has been dropped, so the compiler reports E0597.
+
+运行 `cargo test --doc chapter_08`，用库里的函数验证下面两种写法。第一段里，虽然 `outer` 更长，调用者仍须按函数签名考虑返回任一输入的可能性。最后使用 `word` 时，`inner` 已被释放，因此编译器报 E0597。
+
+```compile_fail,E0597
+use rust_learning_project::intermediate::longest;
+
+let outer = String::from("ownership");
+let word;
+{
+    let inner = String::from("rust");
+    word = longest(&outer, &inner);
+}
+assert_eq!(word, "ownership");
+```
+
+Move the assertion inside the block. Both inputs are still alive when the result is used.
+
+把断言移到内层代码块，使用返回值时两个输入都还有效。
+
+```rust
+use rust_learning_project::intermediate::longest;
+
+let outer = String::from("ownership");
+{
+    let inner = String::from("rust");
+    let word = longest(&outer, &inner);
+    assert_eq!(word, "ownership");
+}
+assert_eq!(outer, "ownership");
+```
+
 ## Common Compiler Errors | 常见编译器报错
 
 ### `missing lifetime specifier`

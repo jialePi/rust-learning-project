@@ -57,11 +57,13 @@ fn chapter_commands_match_the_daily_practice_instructions() {
             "06",
             "cargo run --example 04_error_handling -- bad-42 9 -24",
         ),
+        ("08", "cargo test --doc chapter_08"),
         (
             "09",
             "cargo run --example 06_collections_iterators -- Rust rust",
         ),
         ("11", "cargo test --doc"),
+        ("12", "cargo test --doc chapter_12"),
     ] {
         assert!(navigate(&["show", chapter]).contains(command));
         assert!(plan.contains(command));
@@ -135,6 +137,19 @@ fn a_reader_can_stop_early_on_every_navigation_page() {
             String::from_utf8_lossy(&output.stderr)
         );
         assert_eq!(output.stderr.is_empty(), !invalid);
+    }
+}
+
+#[test]
+fn chapter_diagnostics_have_matching_commands_and_compiler_examples() {
+    for (id, chapter, diagnostic) in [
+        ("08", include_str!("../docs/08-lifetimes.md"), "E0597"),
+        ("12", include_str!("../docs/12-smart-pointers.md"), "E0277"),
+    ] {
+        let command = format!("cargo test --doc chapter_{id}");
+        assert!(navigate(&["show", id]).contains(&command));
+        assert!(chapter.contains(&command));
+        assert!(chapter.contains(&format!("compile_fail,{diagnostic}")));
     }
 }
 
