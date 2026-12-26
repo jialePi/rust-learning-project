@@ -261,6 +261,72 @@ fn exporting_cannot_replace_the_database() {
     assert!(cli.run(&["list"], true).contains("keep"));
 }
 
+#[cfg(unix)]
+#[test]
+fn export_accepts_valid_names_near_the_filesystem_limit() {
+    let cli = Sandbox::new("long_names");
+    cli.run(&["add", "学习"], true);
+    let database = fs::read(cli.db()).unwrap();
+    let expected = TaskManager::load_from_path(&cli.db())
+        .unwrap()
+        .export_json();
+    for name in [
+        format!("{}.json", "读".repeat(83)),
+        format!("{}.json", "a".repeat(250)),
+    ] {
+        let snapshot = cli.0.join(&name);
+        fs::write(&snapshot, "older snapshot").unwrap();
+        cli.run(&["export-json", &name], true);
+        assert_eq!(fs::read_to_string(snapshot).unwrap(), expected);
+        assert_eq!(fs::read(cli.db()).unwrap(), database);
+    }
+}
+
+#[test]
+fn a_leftover_temporary_file_is_neither_reused_nor_deleted() {
+    let cli = Sandbox::new("leftover");
+    let pid = std::process::id();
+    let destination = cli.0.join("tasks.db");
+    let old = cli.0.join(format!("tasks.db.{pid}.tmp"));
+    let sibling = cli.0.join(format!(".tasks-{pid}-0.tmp"));
+    for file in [&old, &sibling] {
+        fs::write(file, "keep").unwrap();
+    }
+    let mut manager = TaskManager::new();
+    manager.add_task(NewTask::new("one")).unwrap();
+    manager.save_to_path(&destination).unwrap();
+    assert_eq!(
+        TaskManager::load_from_path(&destination).unwrap().tasks(),
+        manager.tasks()
+    );
+    for file in [&old, &sibling] {
+        assert_eq!(fs::read_to_string(file).unwrap(), "keep");
+    }
+    assert_eq!(fs::read_dir(&cli.0).unwrap().count(), 3);
+}
+
+#[test]
+fn colliding_names_cannot_turn_the_export_destination_into_a_staging_file() {
+    let cli = Sandbox::new("collisions");
+    let slot = |n| cli.0.join(format!(".tasks-{}-{n}.tmp", std::process::id()));
+    let manager = TaskManager::new();
+    for n in 1..64 {
+        fs::write(slot(n), "keep").unwrap();
+    }
+    // Only slot 0 is free, but it is the destination itself.
+    let error = manager.export_json_to_path(&slot(0)).unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
+    assert!(!slot(0).exists());
+    let backup = cli.0.join("backup.json");
+    fs::write(&backup, "original").unwrap();
+    fs::write(slot(0), "keep").unwrap();
+    assert!(manager.export_json_to_path(&backup).is_err());
+    assert_eq!(fs::read_to_string(backup).unwrap(), "original");
+    for n in 0..64 {
+        assert_eq!(fs::read_to_string(slot(n)).unwrap(), "keep");
+    }
+}
+
 #[test]
 fn blank_lines_are_not_rows_with_empty_fields() {
     let cli = Sandbox::new("empty_fields");

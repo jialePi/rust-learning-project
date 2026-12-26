@@ -185,6 +185,10 @@ cargo test --test capstone concurrent_adds
 
 ### Saving and printing · 保存与输出
 
+When saving a database or exporting JSON, the program writes and syncs a temporary file in the destination directory before renaming it. A short independent name lets you use long backup names. If a temporary name is taken, the program tries another without deleting the existing file. If all 64 candidates are unavailable, the previous snapshot stays in place.
+
+保存数据库或导出 JSON 时，程序先在目标目录中写入临时文件并同步，再重命名。临时文件使用独立的短名称，长备份名也能使用。遇到同名文件会换一个名称重试，保留原文件。若 64 个候选名称都不可用，原快照保持不变。
+
 The CLI releases the lock before printing, so a slow reader cannot block the next writer. If a pipe reader closes early, the command exits normally. Other output failures make read-only commands fail. Once a change or export is on disk, the CLI keeps its success status and warns on standard error if it cannot print the confirmation. Check the list or the exported file before retrying.
 
 CLI 在输出前释放写锁，慢速读取不会阻塞下一次保存。管道的读取端提前关闭时，命令正常退出。其他输出错误会使只读命令失败。任务变更或导出已经写入磁盘后，若确认信息输出失败，程序仍返回成功，并在标准错误中发出警告。重试前请先查看任务列表或导出文件。

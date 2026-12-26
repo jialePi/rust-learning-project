@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use std::fmt::{Display, Formatter, Write as _};
 use std::fs;
 use std::io::{self, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 const LAST_ID_PREFIX: &str = "#last-id\t";
 
@@ -504,6 +504,32 @@ fn validate_record(
     Ok(())
 }
 
+fn create_temporary_file(path: &Path) -> io::Result<(PathBuf, fs::File)> {
+    // Appending a suffix can exceed the filesystem's limit for a valid filename.
+    // Keep the temporary file on the same filesystem as the destination.
+    let pid = std::process::id();
+    for attempt in 0..64 {
+        let name = format!(".tasks-{pid}-{attempt}.tmp");
+        if path
+            .file_name()
+            .is_some_and(|target| target.eq_ignore_ascii_case(&name))
+        {
+            continue;
+        }
+        let temp = path.with_file_name(name);
+        match fs::File::create_new(&temp) {
+            Ok(file) => return Ok((temp, file)),
+            // Never truncate a leftover file or a concurrent caller's pending write.
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(error),
+        }
+    }
+    Err(io::Error::new(
+        io::ErrorKind::AlreadyExists,
+        "no available temporary filename for saving tasks",
+    ))
+}
+
 // Write next to the destination so a failed write leaves the old file intact.
 fn write_file(path: &Path, content: &str) -> io::Result<()> {
     if let Some(parent) = path.parent() {
@@ -523,9 +549,7 @@ fn write_file(path: &Path, content: &str) -> io::Result<()> {
         Err(error) => return Err(error),
     };
 
-    let mut temp = path.as_os_str().to_owned();
-    temp.push(format!(".{}.tmp", std::process::id()));
-    let mut file = fs::File::create_new(&temp)?;
+    let (temp, mut file) = create_temporary_file(path)?;
     let result = (|| {
         if let Some(permissions) = permissions {
             file.set_permissions(permissions)?;
