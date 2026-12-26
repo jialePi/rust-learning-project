@@ -22,6 +22,22 @@ Rust supports both, but encourages you to be explicit about the tradeoffs.
 
 Rust 两种都支持，但它会逼你更清楚地面对各自代价。
 
+### When is a worker finished? | 怎样知道工作线程已经结束？
+
+Run `cargo run --example 07_concurrency` twice. In the [example](../examples/07_concurrency.rs), each of three workers sends one message. Their order may change. The shared counter uses a separate group of ten workers, so its final value is always 10 on success.
+
+运行两次 `cargo run --example 07_concurrency`。[示例](../examples/07_concurrency.rs) 中的三个工作线程各发送一条消息，顺序可能变化。共享计数器由另一组十个线程更新，成功时最终值总是 10。
+
+1. `drop(sender)` releases the original sender. After the worker copies are dropped and the last message is read, the receiver stops waiting.
+2. A worker that panics also drops its sender. `thread::scope` waits for all three workers and propagates a panic from an unjoined worker. This keeps a partial result from being printed as a successful run.
+
+1. `drop(sender)` 释放原始发送端。等工作线程中的发送端副本都释放、最后一条消息也被读完，接收端就会停止等待。
+2. 线程发生 panic 时也会释放发送端。`thread::scope` 会等待三个线程全部退出，并传播未手动 `join` 的线程发生的 panic。这样，程序就不会把残缺的结果当作一次成功的运行来显示。
+
+Run `cargo test --example 07_concurrency` to check both message delivery and a simulated worker failure.
+
+运行 `cargo test --example 07_concurrency`，检查消息是否收齐，以及程序能否察觉模拟的线程故障。
+
 ## Why Ownership Still Matters Here | 为什么这里仍然离不开所有权
 
 Concurrency in Rust is not separate from ownership. It is ownership under pressure.

@@ -1,20 +1,27 @@
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 
+fn worker_messages(build_message: fn(usize) -> String) -> Vec<String> {
+    thread::scope(|scope| {
+        let (sender, receiver) = mpsc::channel();
+
+        for id in 0..3 {
+            let thread_sender = sender.clone();
+            scope.spawn(move || {
+                let message = build_message(id);
+                thread_sender.send(message).unwrap();
+            });
+        }
+
+        // The receiver stops when all senders are gone. The scope also
+        // waits for each thread and propagates any worker panic.
+        drop(sender);
+        receiver.into_iter().collect()
+    })
+}
+
 fn main() {
-    let (sender, receiver) = mpsc::channel();
-
-    for id in 0..3 {
-        let thread_sender = sender.clone();
-        thread::spawn(move || {
-            let message = format!("worker {id} finished");
-            thread_sender.send(message).unwrap();
-        });
-    }
-
-    drop(sender);
-
-    for message in receiver {
+    for message in worker_messages(|id| format!("worker {id} finished")) {
         println!("{message}");
     }
 
@@ -35,4 +42,27 @@ fn main() {
     }
 
     println!("counter = {}", *counter.lock().unwrap());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::worker_messages;
+
+    #[test]
+    fn each_worker_sends_once_in_any_order() {
+        let mut messages = worker_messages(|id| id.to_string());
+        messages.sort();
+        assert_eq!(messages, ["0", "1", "2"]);
+    }
+
+    #[test]
+    fn a_worker_panic_cannot_look_like_successful_channel_closure() {
+        let result = std::panic::catch_unwind(|| {
+            worker_messages(|id| {
+                assert_ne!(id, 1, "simulated worker failure");
+                id.to_string()
+            })
+        });
+        assert!(result.is_err(), "a partial batch looked complete");
+    }
 }
