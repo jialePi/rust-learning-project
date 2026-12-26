@@ -145,9 +145,9 @@ cargo run --example 08_async_intro
 cargo test
 ```
 
-The default run includes the Rust examples embedded in the chapters. Run `cargo test --doc` to check just those examples. Chapter 02 includes a deliberate type error. Its test passes when the compiler rejects the code. If you use `cargo test --all-targets`, run `cargo test --doc` separately.
+The default run includes the Rust examples embedded in the chapters. Run `cargo test --doc` to check just those examples. Chapter 02 deliberately returns the wrong type and chapter 03 moves a borrowed string too early. Those two tests pass when the compiler rejects the code. If you use `cargo test --all-targets`, run `cargo test --doc` separately.
 
-默认测试会检查各章中的 Rust 示例。单独检查这些示例可运行 `cargo test --doc`。第 02 章有一个故意写错返回类型的例子，编译器拒绝它时测试才会通过。若使用 `cargo test --all-targets`，还需单独运行 `cargo test --doc`。
+默认测试会检查各章中的 Rust 示例。单独检查这些示例可运行 `cargo test --doc`。第 02 章故意写错了返回类型，第 03 章在借用结束前移动了字符串。编译器拒绝这两个示例时，对应的测试才会通过。若使用 `cargo test --all-targets`，还需单独运行 `cargo test --doc`。
 
 ### Get feedback on your code | 检查自己的练习
 

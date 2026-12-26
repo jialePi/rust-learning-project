@@ -149,6 +149,41 @@ For example, a function returning the first word of a string does not need to al
 
 例如，一个返回字符串首个单词的函数，并不需要分配新的字符串，它可以直接返回一个切片。
 
+### Measure a borrowed slice | 测量借来的切片
+
+Run `cargo run --example 02_ownership -- 学习`. The example first borrows the input to measure it. Then it appends ` Rust` through a mutable borrow and shows the slice before the first ASCII space. Try `"学习 Rust"` or an emoji as input. Multiple arguments are joined with one space.
+
+运行 `cargo run --example 02_ownership -- 学习`。示例先借用输入，测量它的长度，再通过可变借用追加 ` Rust`，最后显示第一个半角空格之前的切片。可以改用 `"学习 Rust"` 或表情符号试一试。多个参数会用一个空格连接。
+
+```rust
+use rust_learning_project::fundamentals::first_word;
+
+let message = String::from("学习 Rust");
+let word = first_word(&message);
+assert_eq!(word, "学习");
+assert_eq!(word.len(), 6);
+assert_eq!(word.chars().count(), 2);
+assert_eq!(message.get(..1), None);
+assert_eq!(message.get(..3), Some("学"));
+```
+
+`len()` counts UTF-8 bytes. Each of these two characters uses three bytes. A slice must start and end on character boundaries, so `get(..1)` returns `None`. The `chars()` iterator counts Unicode scalar values. Several can combine into one visible symbol.
+
+`len()` 统计 UTF-8 字节数。“学”和“习”各占三个字节。切片的两端都必须在字符边界上，所以 `get(..1)` 返回 `None`。`chars()` 逐个遍历 Unicode 标量值，多个标量值有时会组合成一个可见符号。
+
+Why must the example finish using `word` before moving `message`? This version fails to compile because the slice would still be used after the move.
+
+为什么示例要先用完 `word` 才能移动 `message`？下面这段代码在移动之后还会使用借来的切片，编译器会拒绝它。
+
+```compile_fail,E0505
+use rust_learning_project::fundamentals::first_word;
+
+let message = String::from("学习 Rust");
+let word = first_word(&message);
+let moved = message;
+println!("{word} {moved}");
+```
+
 ## Why Ownership Is Worth the Pain | 为什么所有权值得花力气啃
 
 Ownership can feel restrictive at first because it asks you to be explicit about who controls data. But that explicitness creates huge long-term benefits:

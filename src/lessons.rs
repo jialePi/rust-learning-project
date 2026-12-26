@@ -233,7 +233,7 @@ pub fn write_lesson(id: &str, mut out: impl Write) -> io::Result<()> {
     let command = match lesson.id {
         "01" => "cargo run --example 01_basics",
         "02" => "cargo run --example 01_basics -- 10",
-        "03" => "cargo run --example 02_ownership",
+        "03" => "cargo run --example 02_ownership -- 学习",
         "04" => "cargo run --example 03_structs_enums",
         "06" => "cargo run --example 04_error_handling -- bad-42 9 -24",
         "07" => "cargo run --example 05_generics_traits",

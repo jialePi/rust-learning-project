@@ -32,7 +32,7 @@ Run `cargo run -- show 03` with the chapter number for that day. Open the printe
 | 2 | 02 | Predict the sum through 10. Check with `cargo run --example 01_basics -- 10`, then change the loop and try again. 先预测终点为 10 时的和，运行验证后，自己修改循环再试。 |
 | 3 | 02 | Pass level 01. Explain the boundaries at 75 and 90. 通过第 1 关，解释 75 和 90 两处分支。 |
 | 4 | 03 | Run `02_ownership`. Mark the move and both kinds of borrow. 找出移动、共享借用与可变借用。 |
-| 5 | 03 | Pass level 02. Explain why `学习` needs six UTF-8 bytes. 通过第 2 关，解释“学习”为何占六个 UTF-8 字节。 |
+| 5 | 03 | Pass level 02. Run `cargo run --example 02_ownership -- 学习` and explain the six UTF-8 bytes. 通过第 2 关，运行示例，解释“学习”为何占六个 UTF-8 字节。 |
 | 6 | 04 | Run `03_structs_enums`. Add a message variant and handle it. 新增一种消息并补齐匹配分支。 |
 | 7 | 04 | Model a task’s status as an enum and test both states. 用枚举表示任务状态并验证两种状态。 |
 | 8 | 05 | Trace a public function from `src/lib.rs` to its integration test. 从库入口追踪一个公共函数到集成测试。 |
