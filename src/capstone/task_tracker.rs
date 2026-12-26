@@ -386,9 +386,17 @@ impl TaskManager {
 
     /// Export a snapshot using the same record checks as [`Self::save_to_path`].
     /// Invalid records return [`io::ErrorKind::InvalidInput`] before any file I/O.
+    /// A manager without [task history](Self::has_task_history) can only create
+    /// a new snapshot. This requires hard links on the destination filesystem.
+    /// Removing the last task explicitly still allows replacing an old snapshot.
     pub fn export_json_to_path(&self, path: &Path) -> io::Result<()> {
         self.validated_ids()?;
-        write_file(path, &self.export_json())
+        let mode = if self.has_task_history() {
+            WriteMode::Replace
+        } else {
+            WriteMode::CreateNew
+        };
+        write_file(path, &self.export_json(), mode)
     }
 
     pub fn save_to_path(&self, path: &Path) -> io::Result<()> {
@@ -418,7 +426,7 @@ impl TaskManager {
         if self.last_id != 0 && !ids.contains(&self.last_id) {
             rows.insert(0, format!("{LAST_ID_PREFIX}{}", self.last_id));
         }
-        write_file(path, &rows.join("\n"))
+        write_file(path, &rows.join("\n"), WriteMode::Replace)
     }
 
     pub fn load_from_path(path: &Path) -> io::Result<Self> {
@@ -570,12 +578,23 @@ fn create_temporary_file(path: &Path) -> io::Result<(PathBuf, fs::File)> {
     ))
 }
 
+enum WriteMode {
+    Replace,
+    CreateNew,
+}
+
 // Write next to the destination so a failed write leaves the old file intact.
-fn write_file(path: &Path, content: &str) -> io::Result<()> {
+fn write_file(path: &Path, content: &str, mode: WriteMode) -> io::Result<()> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
     let permissions = match fs::symlink_metadata(path) {
+        Ok(_) if matches!(mode, WriteMode::CreateNew) => {
+            return Err(io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                "no task history, choose a new snapshot path",
+            ));
+        }
         Ok(metadata) if metadata.is_file() && !metadata.permissions().readonly() => {
             Some(metadata.permissions())
         }
@@ -597,9 +616,14 @@ fn write_file(path: &Path, content: &str) -> io::Result<()> {
         file.write_all(content.as_bytes())?;
         file.sync_all()?;
         drop(file);
-        fs::rename(&temp, path)
+        match mode {
+            WriteMode::Replace => fs::rename(&temp, path),
+            // Another process can publish a backup after the metadata check.
+            // A hard link makes the complete file visible only if the name is free.
+            WriteMode::CreateNew => fs::hard_link(&temp, path),
+        }
     })();
-    if result.is_err() {
+    if result.is_err() || matches!(mode, WriteMode::CreateNew) {
         let _ = fs::remove_file(&temp);
     }
     result

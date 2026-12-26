@@ -498,6 +498,63 @@ fn failed_save_reports_an_error_without_replacing_a_read_only_file() {
 }
 
 #[test]
+fn direct_export_protects_backups_until_the_manager_has_a_task_history() {
+    let cli = Sandbox::new("first_snapshot");
+    let backup = cli.0.join("backup.json");
+    let mut manager = TaskManager::new();
+    manager.add_task(NewTask::new("keep")).unwrap();
+    manager.export_json_to_path(&backup).unwrap();
+    let original = fs::read(&backup).unwrap();
+    fs::create_dir(cli.0.join("data")).unwrap();
+
+    for blank in [None, Some(""), Some("  \r\n"), Some("\u{3000}")] {
+        if let Some(content) = blank {
+            fs::write(cli.db(), content).unwrap();
+        }
+        let empty = TaskManager::load_from_path(&cli.db()).unwrap();
+        let err = empty.export_json_to_path(&backup).unwrap_err();
+        assert_eq!(err.kind(), std::io::ErrorKind::AlreadyExists);
+        assert_eq!(fs::read(&backup).unwrap(), original);
+    }
+
+    manager.remove_task(1).unwrap();
+    manager.save_to_path(&cli.db()).unwrap();
+    let cleared = TaskManager::load_from_path(&cli.db()).unwrap();
+    cleared.export_json_to_path(&backup).unwrap();
+    assert_eq!(fs::read_to_string(backup).unwrap(), r#"{"tasks":[]}"#);
+}
+
+#[test]
+fn concurrent_first_snapshots_claim_a_new_path_only_once() {
+    use std::sync::Barrier;
+    use std::thread;
+
+    let cli = Sandbox::new("first_writers");
+    let path = cli.0.join("new.json");
+    let start = Barrier::new(8);
+    let mut successes = 0;
+    thread::scope(|scope| {
+        let writers = (0..8)
+            .map(|_| {
+                scope.spawn(|| {
+                    start.wait();
+                    TaskManager::new().export_json_to_path(&path)
+                })
+            })
+            .collect::<Vec<_>>();
+        for writer in writers {
+            match writer.join().unwrap() {
+                Ok(()) => successes += 1,
+                Err(error) => assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists),
+            }
+        }
+    });
+    assert_eq!(successes, 1);
+    assert_eq!(fs::read_to_string(path).unwrap(), r#"{"tasks":[]}"#);
+    assert_eq!(fs::read_dir(&cli.0).unwrap().count(), 1);
+}
+
+#[test]
 fn a_missing_database_cannot_erase_an_existing_snapshot() {
     let cli = Sandbox::new("missing_database");
     cli.run(&["add", "keep"], true);

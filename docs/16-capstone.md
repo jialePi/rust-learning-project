@@ -199,9 +199,13 @@ Text pasted into a title can include a backspace or an escape character. The `Te
 
 粘贴的标题可能包含退格或转义字符。`TerminalText` 包装类型实现了 `Display`，在终端中将它们显示为 `\u{8}` 和 `\u{1b}`。搜索时仍使用原始标题，导出时按 JSON 的规则转义。
 
-When saving a database or exporting JSON, the program writes and syncs a temporary file in the destination directory before renaming it. A short independent name lets you use long backup names. If a temporary name is taken, the program tries another without deleting the existing file. If all 64 candidates are unavailable, the previous snapshot stays in place.
+The program writes and syncs a temporary file in the destination directory. A short independent name lets you use long backup names. If a temporary name is taken, the program tries another without deleting the existing file. If all 64 candidates are unavailable, the previous snapshot stays in place.
 
-保存数据库或导出 JSON 时，程序先在目标目录中写入临时文件并同步，再重命名。临时文件使用独立的短名称，长备份名也能使用。遇到同名文件会换一个名称重试，保留原文件。若 64 个候选名称都不可用，原快照保持不变。
+保存数据库或导出 JSON 时，程序先在目标目录中写入临时文件并同步。临时文件使用独立的短名称，长备份名也能使用。遇到同名文件会换一个名称重试，保留原文件。若 64 个候选名称都不可用，原快照保持不变。
+
+Database saves and exports with a task history use a rename. For a new manager or a missing or blank database, `export_json_to_path` uses a hard link to claim a new destination atomically, then removes the temporary name. This protects a backup created by another writer during the export. If the filesystem lacks hard link support, choose a directory on a filesystem that supports it for this first empty export.
+
+保存数据库或导出有任务历史的快照时，程序用重命名完成写入。新建管理器或从缺失、空白的数据库加载后，`export_json_to_path` 通过硬链接一次性创建目标文件，再清理临时文件名。即使另一进程在导出期间创建了备份，该备份也会保留。首次导出这类空快照时，请选择支持硬链接的文件系统。
 
 The CLI releases the lock before printing, so a slow reader cannot block the next writer. If a pipe reader closes early, the command exits normally. Other output failures make read-only commands fail. Once a change or export is on disk, the CLI keeps its success status and warns on standard error if it cannot print the confirmation. Check the list or the exported file before retrying.
 
