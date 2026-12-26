@@ -29,7 +29,7 @@ Run `cargo run -- show 03` with the chapter number for that day. Open the printe
 | Day · 天 | Chapter · 章 | Checkpoint · 当天成果 |
 | --- | --- | --- |
 | 1 | 00–01 | Run `cargo run` and locate the chapter on ownership. 运行学习导航，找到所有权章节。 |
-| 2 | 02 | Run `01_basics`. Predict the sum if the range ends at 10, then check it. 预测区间终点改成 10 后的和，再运行验证。 |
+| 2 | 02 | Predict the sum through 10. Check with `cargo run --example 01_basics -- 10`, then change the loop and try again. 先预测终点为 10 时的和，运行验证后，自己修改循环再试。 |
 | 3 | 02 | Pass level 01. Explain the boundaries at 75 and 90. 通过第 1 关，解释 75 和 90 两处分支。 |
 | 4 | 03 | Run `02_ownership`. Mark the move and both kinds of borrow. 找出移动、共享借用与可变借用。 |
 | 5 | 03 | Pass level 02. Explain why `学习` needs six UTF-8 bytes. 通过第 2 关，解释“学习”为何占六个 UTF-8 字节。 |

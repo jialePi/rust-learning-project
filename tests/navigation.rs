@@ -51,6 +51,7 @@ fn help_stage_and_chapter_shortcuts_work() {
 fn chapter_commands_match_the_daily_practice_instructions() {
     let plan = include_str!("../docs/30-day-plan.md");
     for (chapter, command) in [
+        ("02", "cargo run --example 01_basics -- 10"),
         (
             "06",
             "cargo run --example 04_error_handling -- bad-42 9 -24",

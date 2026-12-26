@@ -324,6 +324,10 @@ This demonstrates explicit mutation inside a loop while still using an expressio
 
 这个例子展示了：你可以在循环内部进行显式修改，同时仍然用表达式作为最终返回值。
 
+Run [the basics example](../examples/01_basics.rs) with `cargo run --example 01_basics -- 10`. The optional number sets the inclusive endpoint for `counter`. The default is 5. Try 0 and 100, then edit the loop to use `..` in place of `..=`. Which values change? The example uses `checked_add` to stop if a sum exceeds `u32`.
+
+运行 `cargo run --example 01_basics -- 10`，查看[基础示例](../examples/01_basics.rs)中的 `counter`。参数指定区间终点，默认是 5，循环包含终点。试试 0 和 100，再自己把循环里的 `..=` 改成 `..`，观察哪些结果会变化。求和超出 `u32` 范围时，示例会通过 `checked_add` 检测到溢出并停止。
+
 ## Common Compiler Errors | 常见编译器报错
 
 ### `cannot assign twice to immutable variable`
